@@ -1,0 +1,2762 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mono — say what should change</title>
+<meta name="description" content="Mono is a small orb that floats over your desktop while you build. Say or type what should change and the coding agent already on your project makes the edit.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Mono — say what should change">
+<meta property="og:description" content="Mono is a small orb that floats over your desktop while you build. Say or type what should change and the coding agent already on your project makes the edit.">
+<meta property="og:image" content="https://monooverlay.vercel.app/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Mono — say what should change">
+<meta name="twitter:description" content="The orb that drives the agent you're already running.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 46'%3E%3Ccircle cx='23' cy='23' r='22' fill='%230a0a0a'/%3E%3Crect x='14' y='13.5' width='6' height='11' rx='3' fill='%23fff'/%3E%3Crect x='26' y='13.5' width='6' height='11' rx='3' fill='%23fff'/%3E%3C/svg%3E">
+<!-- Local preview: open this file directly, or `python3 -m http.server -d landing 8080` and visit http://localhost:8080/ -->
+<style>
+  @font-face {
+    font-family: "Bricolage";
+    src: url("assets/bricolage-latin.woff2") format("woff2");
+    font-weight: 500 700;
+    font-display: swap;
+  }
+  :root {
+    --bg: #050505;
+    --ink: #f5f5f3;
+    /* body tier: 0.72 ≈ 9.6:1 on #050505 (8.1:1 on the lightest mock chip) —
+       keeps a clear step between ink (18.9:1) and the meta tier below */
+    --soft: rgba(245, 245, 243, 0.72);
+    /* 0.56 ≈ 6.0:1 on #050505 (4.6:1 on the lightest mock chip) — Mono's own
+       inkFaint is 0.40, which is 3.5:1 and too low for page copy */
+    --faint: rgba(245, 245, 243, 0.56);
+    --line: rgba(255, 255, 255, 0.09);
+    --line-2: rgba(255, 255, 255, 0.18);
+    --blue: #4d9eff;
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --wrap: min(1120px, 100% - 2 * clamp(20px, 5vw, 48px));
+    /* the real overlay's settings glyph (plugin asset gear-white.png) */
+    --gear: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAQAAADa613fAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAACYktHRAD/h4/MvwAAAAd0SU1FB+oMGRcOH5kI8t4AAAAldEVYdGRhdGU6Y3JlYXRlADIwMjYtMTItMjVUMjM6MTQ6MzErMDA6MDB94peaAAAAJXRFWHRkYXRlOm1vZGlmeQAyMDI2LTEyLTI1VDIzOjE0OjMxKzAwOjAwDL8vJgAAACh0RVh0ZGF0ZTp0aW1lc3RhbXAAMjAyNi0xMi0yNVQyMzoxNDozMSswMDowMFuqDvkAAAgpSURBVHja7ZxdbFTHFcd/ay82tiNYWoJj15FJMWlUKKLBSVyIIpuEyOIREZUHokAlpwIpSpFaJVIdtRKVEA+lVmVFgYokVS2BGqmK+0JUDJFblLjGClEwBBpoqEr9xdfSGmwM9r8Pm+Wud/funbkfC6r6n5ernTvnzP/O3Jkz55y9MfG/gZJ73YH7h0g5zRzkGD1spcyiXSltHGeKf3CAZsoD90NBSp22qVtjSmFce1Ru3PZVJZXGmLq1UYkgffHbsESPa5cGNRuTetGw/RqN5rTt1y49rpLiEYmpVV0aVj58rqUGEqp0SPkxrN9pZbGIvKircsfbintKaNOtAhI+MXoYgYk06JwK4brWe0ioz5mS2XjDnoj9qrWOJQXr5/EaiQL1cX7CMg8dLVTYdsueSKXnHU/zcsEHscVaZyRETjLpKXMHTS51D/EKVZ46jjNh3S/r2fiw/iZv9KtFc7JalqpJPQZt72iD/TsSt2Z+lcss9bzrCf7AhxzmGnUsA06R5DmeZaGBhutcsO6VjxGJ6S2DpxoEg/p6MVYtcZhpH0/MHKe4bt/Ij9E4yGikRPq5UxwiowxHSGOcAT/N/BBJMhghkaSvV93neWQqQiI+4YdIjLkR9mgBjxSLSC2NERKpYovVSdM3kTg/5bEIicD3+SFzrFtZbjwJ7daNiDdE6abesj342tJ4J3ISabxjRyWW49eqABfbs4KOggZ62NjHj7J6EqOSr/E96hnnMOcyq2YbjUvZRAtwnL9ykiv8O2OPLePHbC0iDdjCDL9gCAEJqlnOOlawkEeIA+f5OV0ZHDNGZCVv892vru8wQpLT9DPABcS3eZlW+3NbQIgzDDBJGcupoZrSWbUjbODjXCIl/JbNeYSNkwQWGByHio8uXmImdelMrZU8l/fmB3jgXvfXFU+zhC9Sl84+8gIPRaJsgmGGfRxdTbCYl9KX6alVxweevg0bTPElA/SRZIzzwBIWkaCJldSHOsKnaOUicHcf2RbiDjCkDrWqTrGc1b5ED+oZdWgoRG3bMjfEcnWHJPaSOrQiD4XZZYU6dCkkjd0px3lKcPNdj3oQzKhXa4334rXq1UwIWsfU7BA5EILA2+rUQiuDZ6E6dScEzQcdIhcCCxvXDlVY+z4qtV1XAus+5hAJPho7DHzw+cv2wKPS4xA5E0jQjDp9jIYzKp2BtI9rq0OkXdMBRPVavhu578pR37ontUdlDpF5el0jPkVdslip3MoqnztLvzano5aOsDU6VDCO5IaOwDQQ6rDWe137VedIyBRWpTbPWFI2hrQiFCIrLMekT+tnLy/ZAuvVqXGr8fDaxc1KzGJMhtSu2mwJuSLj2qAThiJvqTUUGgi1aspIZ7+a8rXPL3SJjhgJPZs5SwOWRRow0HhNLfnb5/drnWd7+sBSEL38KzSDfIw+g7s+5Fj+CjcH3Vn+YiD2I8JMLjLxwh/mth0RjJ5PuAEfk6hI0q3Cnch8T6ETIQd8JvwEeLyJeB98k5wPlcgprnje4+qpv58Sz6bSrp0C+JY9kVOeQhMeyRy2aCiY+pGC6yrpTuSip9AKFoVKpNrAk/mlPZEFBqoToRIpNbjnWbe73IjMYZ2B2KYQ37EYq42IPOFS42IwtOiagcEwqAdDM1HqdNbILDqqb5rbWk3qNxL6Hz0TotFoeho6oQ25HoJcgbVqtzgbdIREw8aMl8b1ppYVIhLXevVZCLx3ByvpvNpUlZ9InfbruqW4e3fUlW7pkNZkEynXZsP3IndMVgWmsda3J3hUr6rUIVKmPZr0KUo6Gtgd1Otbt5RUm0Nkq9U5PRedqvRNo1KdAZ3Zxx0iJpmGhXBH230TCe4ynRLpnMagSTKl7ATe5aZlu0q2sNPINCmECWdnPxjwmaRG5V6FFX7vTK1wAj3SUYsVbFUAj28mZgV6wgu9DRmH3sKKI84KvaGNAZbffGTyB0NjoQdDJ7UxJTsdnk7wJ1cD2Q+muEAvHzHN6Ffh6WpKWc3qkMPTx3k+5VlJZz4kORIqkTIe5VHagAmSQCKiPJYjaQeRczB6j5FIVFVQQ01ENEZ4L33pEPmUI5EoC4obXOQi43nrevg0fekk1czQxfqsk/o0owwzyBRzaeQxYkUmMcEH7OM0MRbTyJMso4b5dzfQE/zScSBl5mvF2MzPWAJM8k8u8xmHGWSUJBCjlnZ+4Cf/MwCN19ibkWMcZz71LOYpGqnkz/wmM4cuOxWwgXVUcpLPucpNZlcWOxVwL6+4uKwrKOFG1m9WRsV9nJxpa6smtNcwshQEN7Q72nRZhCr0hiYipTGjN+3zKPycIMoinmCn9Q37XvnxFE7xa4MAgH8MMGTfyJ/L84r1EcoGk/gI6PkjEot0a/S1V/kjsjhkP/xsLPcj3R+RxkhzgWuoLg6ROE9GSAOq+U5xiMwPNUM4F6U8Zd/I/i+uUE+N0X2XOUIPCZYRY5jPSLCOFqP5v4oK69xtHxviBiMnzlE1pbyyGWWOWow8zF/o4WLs7LsNunIif1xJqMnlaxGZmNDz0e/sFQb/ebvBTv7uUtfHrzzj6XPtX3d7IiUG3xh4lz8WqN3nluGTAXvLIYKpNah6DwnrPQJK59RQjHekQZ8U6MStVLyiYIlrfwEJV40/ExOQCFqpbl126cahzMiea6lzWb2G1aVWP3mS/oiguWrULp3U7ayOjDhRPY+yOctJe1sni/3JHafUapPez/DkT+t147bl2nM3Tjam97UpN3O0eERSHWrWAV2QdEbtmmfRskxb1aNjOqhmi69AuZTY/794dp/hvz4GtuGLoBNHAAAAAElFTkSuQmCC") center / contain no-repeat;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-wrap: break-word;
+  }
+  ::selection { background: var(--ink); color: var(--bg); }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; }
+  h1, h2, h3, p, ul { margin: 0; }
+  ul { padding: 0; list-style: none; }
+  img, svg { display: block; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 8px; }
+  /* keyboard bypass: the page's first Tab stop, parked above the viewport
+     until focused (slides down over the nav); main carries tabindex="-1" so
+     the jump moves focus to the content and the next Tab reaches the hero's
+     first action instead of walking the bar again */
+  .skip-link {
+    position: fixed; top: 0; left: 50%; z-index: 60;
+    transform: translate(-50%, -160%);
+    display: inline-flex; align-items: center; height: 40px; padding: 0 18px;
+    border-radius: 0 0 12px 12px; background: var(--ink); color: #080808;
+    font-size: 14px; font-weight: 560; letter-spacing: -0.01em;
+    transition: transform .15s ease;
+  }
+  .skip-link:focus { transform: translate(-50%, 0); }
+  main:focus { outline: none; }
+  /* screen-reader-only live text (copy feedback) clipped to a 1 px box */
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%);
+    white-space: nowrap; border: 0;
+  }
+
+  .wrap { width: var(--wrap); margin-inline: auto; }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 44px; padding: 0 20px; border-radius: 11px;
+    font-size: 14.5px; font-weight: 560; letter-spacing: -0.01em;
+    border: 1px solid transparent; cursor: pointer; white-space: nowrap;
+    transition: transform .15s ease, background .15s ease, border-color .15s ease, color .15s ease;
+  }
+  .btn-primary { background: var(--ink); color: #080808; }
+  .btn-primary:hover { background: #fff; transform: translateY(-1px); }
+  .btn-ghost { border-color: var(--line-2); color: var(--ink); background: rgba(255, 255, 255, 0.02); }
+  .btn-ghost:hover { border-color: rgba(255, 255, 255, 0.36); background: rgba(255, 255, 255, 0.06); }
+  .btn-sm { height: 36px; padding: 0 15px; font-size: 13.5px; border-radius: 9px; }
+
+  /* ---------- nav ---------- */
+  /* floating glass capsule: the bar no longer spans the viewport, it hovers
+     above the page with a blurred shell and a hairline ring */
+  .nav {
+    position: sticky; top: 10px; z-index: 50;
+    padding-bottom: 14px;
+    background: transparent;
+    pointer-events: none;
+  }
+  .nav-in {
+    display: flex; align-items: center; gap: 22px; height: 54px;
+    padding: 0 8px 0 18px;
+    border-radius: 999px;
+    background: rgba(12, 12, 12, 0.72);
+    backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    border: 1px solid var(--line-2);
+    box-shadow: 0 10px 34px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    pointer-events: auto;
+  }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 620; letter-spacing: -0.02em; font-size: 16px; margin-right: auto; }
+  .brand .for { color: var(--faint); font-weight: 480; font-size: 12.5px; margin-left: 2px; }
+  .nav .btn-sm { border-radius: 999px; height: 38px; padding: 0 18px; }
+  .nav .gh-link { width: 38px; padding: 0; border-color: transparent; background: none; }
+  .gh-ico { width: 20px; height: 20px; fill: currentColor; flex: none; }
+
+  .brand-orb { width: 26px; height: 26px; flex: none; }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; padding: 76px 0 147px; overflow: clip; }
+  main > section { position: relative; z-index: 1; }
+  .hero .wrap { position: relative; z-index: 1; }
+  .hero-grid {
+    display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+    gap: 40px; align-items: center;
+  }
+  .hero-copy { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+  .hero-visual { position: relative; min-width: 0; }
+  @media (max-width: 920px) {
+    .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+    .hero-visual { width: min(640px, 100%); margin: 0 auto; }
+    .hero-copy { align-items: center; text-align: center; }
+    .hero .cta-row { justify-content: center; }
+  }
+
+  /* stacked tier (≤920) scales the title harder with width; 8.5vw reaches
+     the 96 cap at 1130, so the split hero is unchanged */
+  .hero h1 {
+    margin: 22px 0 0; max-width: 9.5ch;
+    font-size: clamp(60px, 8.5vw, 96px);
+  }
+  @media (max-width: 920px) {
+    .hero h1 { font-size: clamp(56px, 10.5vw, 96px); max-width: none; }
+  }
+  h1 {
+    margin-top: 0; margin-inline: auto; max-width: 900px;
+    font-size: clamp(48px, 7.4vw, 100px);
+    line-height: 0.92; font-weight: 650; letter-spacing: -0.055em;
+    text-wrap: balance;
+  }
+  h1 .dim { color: var(--ink); }
+  .lede {
+    max-width: 620px; margin: 24px auto 0;
+    font-size: clamp(16px, 1.6vw, 18px); line-height: 1.62; color: var(--soft);
+  }
+  .lede strong { color: var(--ink); font-weight: 560; }
+  .hero .lede { margin: 22px 0 0; max-width: 520px; color: var(--ink); }
+  .hero .cta-row { justify-content: flex-start; margin-top: 30px; }
+  .cta-row { display: flex; justify-content: center; gap: 12px; margin-top: 30px; flex-wrap: wrap; }
+
+  /* ---------- hero stage: the product window ---------- */
+  .stage-wrap { position: relative; width: 100%; max-width: 100%; margin: 0; }
+  .hero-visual .stage-wrap { max-width: 100%; margin: 0; }
+  .stage {
+    position: relative; border-radius: 28px; overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: #0a0a0a;
+    box-shadow: 0 50px 130px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.03) inset,
+                0 -1px 0 rgba(255, 255, 255, 0.16) inset;
+  }
+  /* inline-size container so the hero capsule's label can track the stage
+     width (100cqw in any property, unlike a % custom property, which
+     resolves against font-size inside a font-size calc) */
+  /* --stage-h: the stage body's own height at this breakpoint (580, or
+     540 / 470 in the two responsive tiers below) — the demo cursor's
+     at-orb transform reads it (cqh is unavailable on an inline-size
+     container) */
+  .stage-body { position: relative; --stage-h: 580px; height: var(--stage-h); overflow: hidden; container-type: inline-size; }
+
+  /* the page being built, in light — Mono floats over it */
+  .preview {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    background: #f6f5f1; color: #121316; transition: filter .4s ease;
+  }
+  .pv-chrome {
+    flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    height: 38px; padding: 0 14px;
+    background: #eeede8; border-bottom: 1px solid rgba(18, 19, 22, 0.07);
+  }
+  .pv-dots { display: flex; gap: 6px; }
+  .pv-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(20, 20, 20, 0.14); }
+  .pv-dots i:nth-child(1) { background: #e9a08c; }
+  .pv-dots i:nth-child(2) { background: #ecc77c; }
+  .pv-dots i:nth-child(3) { background: #98cfa0; }
+  .pv-url {
+    margin: 0; display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 12px; border-radius: 999px; max-width: 100%; min-width: 0;
+    background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(18, 19, 22, 0.07);
+    font-family: var(--mono); font-size: 10px; color: rgba(18, 19, 22, 0.66);
+    white-space: nowrap; overflow: hidden;
+  }
+  /* the address is its own shrinking flex item: text-overflow on the pill
+     never fired because the text node was an anonymous flex item that could
+     not shrink below its full width (measured before: at 320 the 161 px
+     content sat in a 153 px box, eating the 12 px right padding, and ≤315
+     the URL was clipped mid-glyph without an ellipsis). The pill is no
+     longer capped at 62% of the chrome: at 320 the dots and gap leave it
+     204 px (pill 163), at 280 164 px — it fits whole at every width down to
+     280 and elides with "…" only when the chrome truly cannot hold it) */
+  .pv-url-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .pv-url::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 50%; background: #0b7a55; }
+  .pv-page {
+    position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column;
+    padding: 14px 26px 0;
+    background:
+      radial-gradient(260px 190px at 88% 6%, #e2f1e9 0%, rgba(246, 245, 241, 0) 72%),
+      linear-gradient(180deg, #f8f7f3 0%, #f4f3ef 100%);
+    isolation: isolate;
+  }
+  /* the sample site's hero blueprint grid — 48 px squares masked to the top */
+  .pv-page::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background-image:
+      linear-gradient(to right, rgba(18, 19, 22, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(18, 19, 22, 0.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+    -webkit-mask-image: radial-gradient(72% 62% at 50% 0%, #000 30%, transparent 82%);
+    mask-image: radial-gradient(72% 62% at 50% 0%, #000 30%, transparent 82%);
+  }
+  .pv-nav { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .pv-logo {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-family: "Bricolage", var(--font); font-weight: 700; letter-spacing: -0.03em; font-size: 15.5px;
+  }
+  .pv-mark { flex: none; width: 20px; height: 20px; display: grid; place-items: center; }
+  .pv-mark svg { width: 20px; height: 20px; display: block; }
+  .pv-nav { padding-bottom: 11px; border-bottom: 1px solid rgba(18, 19, 22, 0.055); }
+  /* the sample site's narrow layout (<768 px): two-bar hamburger on the
+     right; the wordmark stays left of the floating Mono name tag */
+  .pv-burger { display: inline-flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; width: 22px; height: 22px; }
+  .pv-burger i { display: block; height: 1.6px; border-radius: 2px; background: #2a2c31; }
+  .pv-burger i:first-child { width: 18px; }
+  .pv-burger i:last-child { width: 13px; }
+  /* the preview's hero copy starts below the overlay lane (tag, orb,
+     status/reply, capsule) so the overlay floats over calm page space
+     and never covers the heading the demo is changing. 124 (+ the nav's
+     12 px pad/border) clears the open capsule (bottom 219.6 from the
+     stage top) by 11 px */
+  .pv-hero { position: relative; margin-top: 124px; }
+  .pv-chip {
+    display: inline-flex; align-items: center; height: 22px; padding: 0 10px;
+    border-radius: 999px; border: 1px solid #e6e4de; background: #fff;
+    font-size: 10px; font-weight: 600; color: #2a2c31;
+    box-shadow: 0 1px 0 rgba(18, 19, 22, 0.03), 0 1px 3px rgba(18, 19, 22, 0.05);
+  }
+  .pv-title {
+    margin-top: 6px;
+    font-family: "Bricolage", var(--font);
+    font-size: clamp(28px, 7.4cqw, 42px); line-height: 1.02; font-weight: 600; letter-spacing: -0.035em;
+    color: #121316;
+    transition: font-size .5s cubic-bezier(.2, .8, .2, 1), letter-spacing .5s ease;
+  }
+  .pv-title.big { font-size: clamp(36px, 9.2cqw, 54px); letter-spacing: -0.04em; }
+  .pv-sub { margin-top: 7px; font-size: 13px; line-height: 1.55; color: #696d75; }
+  .pv-actions { margin-top: 11px; display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .pv-btn {
+    display: inline-flex; align-items: center; gap: 7px; height: 34px;
+    font-size: 12px; font-weight: 600; padding: 0 12px 0 14px; border-radius: 10px;
+    background: #121316; color: #fff;
+    box-shadow: 0 1px 0 rgba(18, 19, 22, 0.03), 0 4px 12px -3px rgba(18, 19, 22, 0.25);
+  }
+  .pv-btn i { font-style: normal; font-size: 12px; opacity: 0.85; line-height: 1; }
+  .pv-ghost {
+    display: inline-flex; align-items: center; height: 34px; padding: 0 13px; border-radius: 10px;
+    border: 1px solid #d6d3cb; background: #fff; color: #2a2c31;
+    font-size: 12px; font-weight: 600; box-shadow: 0 1px 3px rgba(18, 19, 22, 0.05);
+  }
+  /* the phone mock below the buttons, built from the real PhoneMock (300×620
+     device drawn at --s .84, the scale the sample site uses at this width) and
+     clipped by the stage bottom the way the real page's first viewport is
+     (hidden ≤620: at phone widths the phone starts below the fold) */
+  .pv-phone { position: relative; flex: none; margin: auto auto 0; display: flex; justify-content: center; width: 100%; height: 120px; overflow: hidden; }
+  .pv-phone::before {
+    content: ""; position: absolute; left: 50%; bottom: -40px; width: 380px; height: 260px; transform: translateX(-50%);
+    background: radial-gradient(55% 50% at 50% 48%, #dcece3 0%, rgba(246, 245, 241, 0) 70%);
+    pointer-events: none;
+  }
+  .pv-phone-device { position: relative; flex: none; width: 252px; height: 521px; }
+  .pv-phone-device > div { position: absolute; left: 0; top: 0; width: 300px; height: 620px; transform: scale(0.84); transform-origin: top left; }
+  .pv-phone-side { position: absolute; width: 4px; background: linear-gradient(90deg, #2a2b2e, #6f7276 70%, #3a3c40); }
+  .pv-phone-side.l { left: -2.5px; border-radius: 2px 0 0 2px; }
+  .pv-phone-band {
+    position: absolute; inset: 0; box-sizing: border-box; border-radius: 52px; padding: 2.5px;
+    background: linear-gradient(140deg, #8b8e93 0%, #3a3c40 18%, #232427 45%, #4b4e53 72%, #1b1c1f 100%);
+    box-shadow: 0 1px 2px rgba(18, 19, 22, 0.2), 0 30px 60px -20px rgba(18, 19, 22, 0.45), 0 60px 110px -40px rgba(18, 19, 22, 0.35);
+  }
+  .pv-phone-bezel {
+    width: 100%; height: 100%; box-sizing: border-box; border-radius: 49.5px; background: #060607; padding: 9px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
+  .pv-pm-screen { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; overflow: hidden; border-radius: 41px; background: #f6f5f1; }
+  .pv-pm-bar { display: grid; grid-template-columns: 1fr 92px 1fr; align-items: center; flex: none; height: 50px; color: #121316; }
+  .pv-pm-time { text-align: center; font-size: 15px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .pv-pm-island { display: flex; align-items: center; justify-content: flex-end; align-self: start; box-sizing: border-box; width: 92px; height: 28px; margin-top: 11px; padding-right: 10px; border-radius: 999px; background: #000; }
+  .pv-pm-cam { width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #2c3a52, #0b0f17 60%); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05); }
+  .pv-pm-icons { display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .pv-pm-icons svg { display: block; }
+  .pv-pm-body { display: flex; flex-direction: column; flex: 1; padding: 0 16px 28px; }
+  .pv-pm-url { padding: 7px 12px; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px #e3dbc9; text-align: center; font-size: 11px; color: #696d75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pv-pm-url span { color: #121316; }
+  .pv-pm-biz { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+  .pv-pm-ava { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: #e2f1e9; color: #075a3f; font-size: 18px; font-weight: 600; }
+  .pv-pm-biz b { display: block; font-size: 19px; font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; color: #121316; }
+  .pv-pm-biz small { display: block; font-size: 11.5px; color: #696d75; }
+  .pv-pm-glare { position: absolute; inset: 0; border-radius: 41px; background: linear-gradient(118deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.12) 22%, rgba(255, 255, 255, 0) 38%); mix-blend-mode: soft-light; pointer-events: none; }
+  .pv-pm-ring { position: absolute; inset: 0; border-radius: 41px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25), inset 0 0 14px rgba(0, 0, 0, 0.08); pointer-events: none; }
+
+  /* the overlay: orb, name, status, reply, capsule — pinned top centre */
+  /* floats over the page below the fake browser chrome (38 px): the name
+     tag sits on the light page like refs/real-orb-with-name-tag.png and
+     never collides with the URL pill */
+  .overlay {
+    position: absolute; left: 0; right: 0; top: 38px;
+    display: flex; flex-direction: column; align-items: center;
+    padding-top: 12px; pointer-events: none;
+  }
+  .overlay > * { pointer-events: auto; }
+
+  /* the cursor that clicks the orb is the desktop's real pointer: Adwaita
+     left_ptr (the `default` cursor theme) at the configured 24 px cursor
+     size (gsettings cursor-size 24), inlined from its 48 px bitmap (2x).
+     Black fill, white outline and the soft shadow, as the desktop draws
+     it; the click is not animated — a real pointer does not shrink on
+     press, the orb and capsule carry the feedback */
+  .demo-cursor {
+    position: absolute; z-index: 9; left: 72%; top: 70%; width: 24px; height: 24px;
+    opacity: 0; pointer-events: none;
+    background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAE+klEQVRo3t2ZT2gUdxTHP5M/bvyTYNSZ7NbGlJpGTEoooTXSQ2gbTWtjKD31IB5aKLSnEggGJAjFghSy4MmbIKI3L7UXQaGiUGiPmyVruxCQJptKbExdjTHZ3W8P85tk1jVmk92YsQ9+zM78dob3ee/3e+/NG/gfi2VGoKViOcUdxwm/SiB+5SuB6kQicScSiewBqgxo4CEso2g1sE2SEonEn5FIZK+55kEEFsTCtfZmwJGReDx+x3GcN4FNuN4JLISFa+laoEk+SSQSyUgk0hJkCP/y2Q60eMqPjIx4nvjDcZy9QYXwADYB9cB+D8C2bcViscB7wg+wA2j1AIBXAuJZgDY/wKsAsSJA0CGKAggyRNEAQYVYFUAQIVYNEDSINQEECWLNAEGBKAkgCBAlA2w0RFkANhKibAAbBVFWgI2AKDvAy4ZYF4AiIYINsAJE2bodJQPcvHlTxYqvUeDvdmwswNGjR4sG8EG8gdsJWTOA5Tt6bZVtQERSHMCyCp/d0NBAS0sLt2/fXnqQZRGPx2ltbeX48eMXLl269CuQ840s8BRIA/8A94EHwBNgwWeMVUnFam9wHIcbN24QjUbzrktieHgYgBMnThyyLOuhT9H75vcM8BjIPMeAJUlRS6ihoUHxeHxxGXR1deXNh0IhTUxMSJJ6enoGgQPAO8DbQCuwH2gBmgDHeLv6pQD4lZ+dnZ2XpKtXrxbshcHBQUnS9evXfwfeAiJG2Z24LZvtuM2zzUb5soTTFwI4jrPY4BodHZ1sa2v74dGjR09zuZza2tryAOrq6jQzMyNJ6ujo6DPP2wqEzPOrzShr03hZgGeVD4fD/cCX586d+0WSzp8/X+CFaDQqSbp8+fLPwC6gxihcSX6TeP0TmbdsYrHYuG3b3wKfA581Nzd/l8lksnNzc4pEInkAjY2Nmp+f18LCQqapqanTeKBsMX9VACZ7psLh8DfAJ8D7wEHg4ytXrvwmSWfOnCnwwsWLFyVJZ8+evYC79suaeVcCWGwtxmKxv2zb/hroATpwN2YLcKCzs3NAkqanp1VbW5sH0N7erlwup3Q6PVtfX78P2EKZ65/lABabu4lEYjwcDn8FdOOGwz2ADTQA+4APb926lZCk/v7+Ai9cu3ZNknTy5Mlh3Oizbl4oaK+PjIyM2bb9BfAB0A68bua2AnXm/N2+vr7TknT37l1VV1fnAXR3d0uSxsbGxnFDac16e6EK84HDtu2PgPdwE9BrRukaY8Ua3Li+z7KsQ6Ojo+OSdOzYsQIvpFIpSdLu3bsPUMbE5cnzSokM8GRqamoMmMItAdLAHG7NkmWprnksKR2NRn8CGBgYyKudKioqFs8zmUyVMZBnrHXxgLeMtrKUNbdQ+JGv0nhhF7A/FAp9Oj4+Pi1JQ0NDsixLlmXp1KlTkqRkMjmBW0bs4CVEo0qjsJc1/RnTG4tfM4FG4GBPT8/3uVwuJ0mTk5OanJyUJGWz2dyRI0eGfADrmg88CE/J5TJmgReA7t7e3h+TyeQ9LwQnk8l7hw8fPg10Ac24+6ise8BaYU4vmPMgQrhLzcENsXWO49hVVVWVqVTqb+Bf4J4Zady9k2UNtf9qAYq51/s0uxnXujtxo1iN+c+cAXhgjrM+5csCUFXCvZ4CWdy3KoB54KGBAjdqPTbzc+SH2LJIqWvRu9+rMr363jNMxgAusPRa6YcvWf4DquX2NNHWqVUAAAAASUVORK5CYII=") 0 0 / 24px 24px no-repeat;
+    transition: transform .85s cubic-bezier(.2, .8, .2, 1), opacity .3s ease;
+    will-change: transform;
+  }
+  .demo-cursor.visible { opacity: 1; }
+  /* same click point on the orb as before: the old arrow's tip sat at the
+     box +1 px; the Adwaita hotspot is +3 px x / +1 px y inside its box.
+     The walk is a transform transition off the rest box (72%/70%), so it
+     stays on the compositor instead of laying out the stage every frame;
+     the delta is the old left/top target minus that rest box:
+     50% + 14px − 72% = 14px − 22cqw across, 120px − 70% of the body
+     height down (from --stage-h). */
+  .demo-cursor.at-orb { transform: translate(calc(14px - 22cqw), calc(120px - 0.7 * var(--stage-h))); }
+
+  /* MonoCore orbBody: a flat #0A0A0A disc, no rim, gradient or glow. On the
+     46 px body the eyes are 6x11 r3 pills centred ±6 px across and 4 px
+     above centre (idleEye bases) — 8.35x15.3 r4.17 on this 64 px orb. The
+     hero orb carries all eight, driven from JS by MonoCore buildEyes():
+     e1/e2 are the idle pair and the six .spare eyes are the collapsed ring
+     eyes (scale 0, opacity 0) that scale in during the working morph. The
+     CSS here paints the idle pair's rest pose so the orb is right without
+     the script (reduced motion); the script overrides transform and
+     opacity inline. The mocks keep the static CSS snapshot: pair hidden
+     while .working, a ring of eight at the 46 px body's own 12 px radius
+     (16.5 px on a 64 px orb) with the fixed opacity wave
+     1/.84/.51/.3/.25/.3/.51/.84. */
+  .mono-orb {
+    position: relative; width: 64px; height: 64px; border-radius: 50%;
+    background: #0a0a0a;
+    flex: none;
+  }
+  .mono-orb .eye {
+    position: absolute; top: 18.94px; width: 8px; height: 15px; border-radius: 4px;
+    background: #fff; will-change: transform;
+  }
+  .mono-orb .e1 { left: 19.65px; }
+  .mono-orb .e2 { left: 36.35px; }
+  /* hero eyes sit on the orb centre and move by translate/rotate/scale in
+     the orb's own units (6x11 r3 at 64/46) */
+  #heroOrb .eye {
+    left: 50%; top: 50%; width: 8.35px; height: 15.3px; border-radius: 4.17px;
+    margin: -7.65px 0 0 -4.18px;
+  }
+  #heroOrb .e1 { transform: translate(-8.35px, -5.57px); }
+  #heroOrb .e2 { transform: translate(8.35px, -5.57px); }
+  #heroOrb .spare { opacity: 0; transform: scale(0); }
+  .mono-orb .ring { position: absolute; inset: 0; opacity: 0; transition: opacity .2s ease; }
+  .mono-orb .ring i {
+    position: absolute; left: 50%; top: 50%; width: 8px; height: 15px; margin: -7.5px 0 0 -4px;
+    border-radius: 4px; background: #fff;
+    transform: rotate(var(--r)) translateY(-16.5px);
+    opacity: var(--a);
+  }
+  .mono-orb.working:not(#heroOrb) .eye { opacity: 0; }
+  .mono-orb.working .ring { opacity: 1; animation: spin 2.67s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  /* MonoCore buildEyes (3849-3879): the working pose is one 8-eye ring
+     with pill geometry at +spinT (0.006 per 16 ms tick = 135 deg/s,
+     2.67 s/turn) and eye opacity 0.25 + 0.75*(0.5 + 0.5*cos(2*pi*(i/8 -
+     spinT)))^1.6 — the bright lobe is tied to the eye INDEX, not the
+     pill, so in space it sweeps at 2x the ring's own spin (270 deg/s,
+     1.335 s per turn). Real 1x grabs mono-public/shots/workf-after-00..07
+     (250 ms apart): lobe angle from up 150 / 204 / 286 / 3 / 69 / 124 /
+     191 / 265 deg = +68 deg per grab = 272 deg/s. The container `spin`
+     carries the geometry + pill orientation at 1x; each eye replays the
+     same 2.67 s wave delayed by i/8 of a turn (negative delays, so it is
+     active from t=0 at the --a snapshot: 1/.832/.497/.285/.25/...), which
+     reproduces the travelling brightness the old static alphas missed
+     (they rotated with the ring at 135 deg/s = half the real lobe rate).
+     The hero orb runs the same formula from JS (buildEyes above). */
+  .mono-orb.working .ring i { animation: ringwave 2.67s linear infinite; }
+  .mono-orb.working .ring i:nth-child(1) { animation-delay: 0s; }
+  .mono-orb.working .ring i:nth-child(2) { animation-delay: -2.33625s; }
+  .mono-orb.working .ring i:nth-child(3) { animation-delay: -2.0025s; }
+  .mono-orb.working .ring i:nth-child(4) { animation-delay: -1.66875s; }
+  .mono-orb.working .ring i:nth-child(5) { animation-delay: -1.335s; }
+  .mono-orb.working .ring i:nth-child(6) { animation-delay: -1.00125s; }
+  .mono-orb.working .ring i:nth-child(7) { animation-delay: -0.6675s; }
+  .mono-orb.working .ring i:nth-child(8) { animation-delay: -0.33375s; }
+  /* 16 stops of 0.25 + 0.75*(0.5 + 0.5*cos(2*pi*u))^1.6 — the exact
+     QML wave; linear interpolation between 1/16-turn samples deviates at
+     most 0.011 from the continuous curve (at the 6.25% knee) */
+  @keyframes ringwave {
+    0% { opacity: 1; } 6.25% { opacity: 0.955; } 12.5% { opacity: 0.832; }
+    18.75% { opacity: 0.665; } 25% { opacity: 0.497; } 31.25% { opacity: 0.364; }
+    37.5% { opacity: 0.285; } 43.75% { opacity: 0.254; } 50% { opacity: 0.25; }
+    56.25% { opacity: 0.254; } 62.5% { opacity: 0.285; } 68.75% { opacity: 0.364; }
+    75% { opacity: 0.497; } 81.25% { opacity: 0.665; } 87.5% { opacity: 0.832; }
+    93.75% { opacity: 0.955; } 100% { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mono-orb.working .ring, .mono-orb.working .ring i { animation: none; }
+  }
+
+  /* name tag and work chip are 55% black with no border (MonoCore
+     nameTag / workChip): over a light page they read as translucent grey,
+     the way the real overlay does in refs/real-orb-with-name-tag.png */
+  .name-tag {
+    margin-bottom: 4px; padding: 4px 10px; border-radius: 10px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff; font-family: var(--mono); font-size: 15px; line-height: 1.35; font-weight: 400;
+  }
+  .status-chip {
+    margin-top: 8px; display: inline-flex; align-items: center; gap: 8px;
+    padding: 3px 9px; border-radius: 8px;
+    background: rgba(0, 0, 0, 0.55);
+    font-size: 12px; color: var(--ink);
+  }
+  /* workChip at this orb's 64/46 scale: h22→30.5, r8→11, pad 8→11, and its
+     label is 11 px — the same 11 px the name tag uses (→ 15.3) */
+  .hero-status { height: 30.5px; padding: 0 11px; border-radius: 11px; font-size: 15.3px; }
+
+  /* MonoCore SweepText (3911–3957): while the overlay works, the status
+     word is painted with a horizontal gradient over its glyphs — a
+     full-ink band (root.ink #fff) with two 0.5-alpha shoulders at
+     clamp(p−.3) and clamp(p+.3), where p = sweepP steps −0.4 → 1.4 in
+     1800 ms (1.8·ms/1800 per tick) and resets to −0.4. So the word rests
+     at 0.5 white while a bright band glides across it and the shoulders
+     pin to the word's edges as p passes them (the real 2× grab
+     raw-working-work.png — "Editing hero.css", 99×22 chip at 1× — is
+     p ≈ 0: peak 238 at the left glyph, flat 125 ≈ 0.5 × peak after the
+     30% shoulder). A fixed CSS band cannot clamp its shoulders at the
+     edges, so the sweep driver below writes the three stop positions
+     (same per-ms step, same reset) into --sweep-a/b/c and this rule only
+     carries the gradient, the glyph clip and the p = 0 frame the static
+     mocks fall back to; without the driver (no JS, or reduced motion —
+     which never adds `.sweep`) the word is the flat ink fill SweepText
+     paints when sweep is false. The Canvas label is set at the font's
+     normal weight (ctx.font "<size>px Inter Variable"), not 560. */
+  .shimmer { color: var(--ink); }
+  .sweep .shimmer {
+    background-image: linear-gradient(90deg,
+      rgba(255, 255, 255, 0.5) var(--sweep-a, 0%),
+      #fff var(--sweep-b, 0%),
+      rgba(255, 255, 255, 0.5) var(--sweep-c, 30%));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+
+  /* reply bubble and capsule are opaque panelBg #0A0A0A with a 22% white
+     hairline (MonoCore replyBubble / textCapsule) and no drop shadow.
+     replyBubble 2987 sizes the box off the text: width
+     min(360, implicitWidth + 24) — so a short one-line bubble is text +
+     8 px on the left (the text's 8 px margin, which also includes the
+     1 px border) and text + 16 px on the right (measured on the real 1×
+     grab reply-short-after-00.png: 146 = 122 + 24) — height text + 16,
+     radius 14, and a 12 px 1-line text of 15 px pitch (QML Text default
+     line height; the 2× real grab raw-reply-bubble.png has ink centroids
+     31.65 / 61.69 / 91.72 → 30.04 px per line = 15.0 px at 12 px =
+     line-height 1.25, not 1.4) */
+  .reply-bubble {
+    margin-top: 10px; max-width: 501px; max-height: 110px; padding: 9px 12px; border-radius: 14px;
+    background: #0a0a0a; border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 13.5px; color: var(--ink); text-align: left; line-height: 1.25;
+  }
+  /* replyBubble at 64/46: text 12 → 16.7, line 15 → 20.87 (line-height
+     1.25), r14 → 19.5, max width 360 → 501, 10 px below the orb → 14. The
+     8 px text margin incl. the 1 px border is 11.13 px here → 10.13 px
+     padding; the width rule's 12 px per side (11.13 + the 3 px extra the
+     +24 leaves on the right) → padding right 21.26. It only fades in —
+     opacity Behavior 300 ms OutCubic (MonoCore replyBubble 3036), no slide */
+  /* height cap: replyBubble height is Math.min(110, implicitHeight + 16)
+     at 1x → 153.04 here; the 4-line text clamp below already holds the box
+     at 4 × 20.875 + 20.26 + 2 = 105.76, so the cap is MonoCore's own guard */
+  .hero-reply {
+    position: relative;
+    margin-top: 14px; max-height: 153.04px; padding: 10.13px 21.26px 10.13px 10.13px;
+    border-radius: 19.5px; font-size: 16.7px;
+    opacity: 0; transition: opacity .3s cubic-bezier(.33, 1, .68, 1);
+  }
+  .hero-reply.show { opacity: 1; }
+  /* reveal caret (MonoCore revealCaret 3070: 2×12 r1 on the 46 px body →
+     2.8 × 16.7 r1.4 here): an overlay at the end of what is revealed, so
+     the bubble's width tracks the text only. The anchor is a zero-size
+     inline-block after the text whose bottom edge is the baseline
+     (refs/real grab reply-short-after-00.png: caret bottom on baseline) */
+  .reply-anchor { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
+  .reply-caret {
+    position: absolute; width: 2.8px; height: 1em; border-radius: 1.4px;
+    background: var(--ink); pointer-events: none; transform: translateY(-100%);
+  }
+
+  .capsule {
+    width: min(440px, calc(100% - 32px)); padding: 11px 12px 11px 16px; border-radius: 18px;
+    background: #0a0a0a; border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 14.5px; color: var(--ink); text-align: left;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  /* the field wraps like MonoCore's TextArea (wrapMode Wrap) instead of
+     clipping the end of the ask on a narrow stage. No placeholder: the
+     real "Ask…" only shows while an open capsule is unfocused (MonoCore
+     textInput 2374: visible when !text.length && !activeFocus), and every
+     way of opening the capsule focuses the field (onTextOpenChanged 361 /
+     orb click 3789), so the real open-empty capsule is the caret alone */
+  .capsule-input { flex: 1; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+  /* textCapsule at the same 64/46 scale as the orb: MonoCore is 340 wide,
+     radius 18, 13 px text, 42 px tall on one line → 473 / 25 / 18.1 /
+     58.4. The label follows the capsule at MonoCore's own 13/340 ratio
+     (min(473px, stage − 32) × 18.1/473): when the stage narrows and the capsule clamps
+     below 473 (961–1100 viewports: 345–430 wide) the type narrows with
+     the box instead of holding desktop-size 18.1 px at a 0.046–0.052
+     ratio, and it floors at 16 px — the ratio at a 418 px capsule, the
+     same tier phones use — so the ask stays legible and on one line the
+     way the real 46 px overlay does at 390.
+     Insets are MonoCore's own ratios on the capsule (capCol left 12,
+     gearBtn rightMargin 8 + 5 px to the 16 px glyph → the glyph ends
+     21 px in): text starts 12/340 in, the glyph ends 21/340 in, scaled
+     with the capsule as it narrows. The open/close is textCapsule 1976:
+     opacity, scale .985→1 and the capLift 8 px on the 46 px body (the
+     rise, 11.1 px here) all over 260 ms OutCubic (Behavior on capLift) */
+  .hero-capsule {
+    --capw: min(473px, 100% - 32px);
+    margin-top: 12px; border-radius: 25px;
+    width: var(--capw);
+    padding: 15.5px calc(var(--capw) * .0617647 - 1px) 15.5px calc(var(--capw) * .0352941 - 1px);
+    gap: 0; font-size: clamp(16px, 4.1vw, 18.1px);
+    /* same min(473, stage − 32) as --capw, expressed in cqw so the ratio
+       holds in a font-size context (--capw's 100% would mean parent type) */
+    font-size: clamp(16px, calc(min(473px, 100cqw - 32px) * 18.1 / 473), 18.1px);
+    opacity: 0; translate: 0 11.1px; scale: .985;
+    transition: opacity .26s cubic-bezier(.33, 1, .68, 1), scale .26s cubic-bezier(.33, 1, .68, 1),
+                translate .26s cubic-bezier(.33, 1, .68, 1);
+  }
+  .hero-capsule.open { opacity: 1; translate: 0 0; scale: 1; }
+  /* the field clears the gear by the real 17 px slack at 13 px type
+     (textInput rightMargin 46 − 8 capCol − 21 glyph inset) → 1.31em */
+  .hero-capsule .capsule-input { margin-right: 1.31em; }
+  /* the capsule's settings mark: the real overlay draws gear-white.png at
+     72% opacity in the right slot of the input row (MonoCore gearBtn,
+     16 px glyph on a 46 px orb → 22 px at this 64 px scale; 16/13 = 1.23em
+     keeps it matched to the label when the hero label eases to 16 px) */
+  .cap-gear { flex: none; width: 20px; height: 20px; opacity: .72; align-self: center; background: var(--gear); }
+  .hero-capsule .cap-gear { width: 1.23em; height: 1.23em; }
+  /* MonoCore smoothCaret (2326–2361): blinks between 1 and 0.06 — never
+     fully off — with a 170 ms InOutSine fade on a 530 ms toggle (1.06 s
+     cycle: 360 ms lit, 170 ms fade down, 360 ms near-off, 170 ms fade up).
+     `.lit` holds it at 1 while typing: MonoCore restarts the blink lit on
+     every cursor move (onCursorPositionChanged).
+     caretBlink (2355) is a 530 ms Timer that toggles caretOn, so a fresh
+     restart is lit 0→530, fades down 530→700, low 700→1060, fades up
+     1060→1230, then toggles off again at 1590 — the steady-state cycle
+     the keyframes encode starts 170 ms later than t=0. `animation-delay`
+     shifts the keyframes onto that timer phase (the element's base
+     opacity is 1, so the delay itself is lit: first stretch = 170 + 360
+     = the real 530 ms). */
+  .caret {
+    display: inline-block; width: 2px; height: 1.05em; margin-left: 1px; vertical-align: text-bottom;
+    background: var(--ink); animation: blink 1.06s linear infinite; animation-delay: 170ms;
+  }
+  .caret.lit { animation: none; opacity: 1; }
+  /* the blink runs only while the capsule is open, like MonoCore's
+     caretBlink (running: textOpen && activeFocus): a closed capsule that
+     is fading out does not keep ticking an invisible animation */
+  .hero-capsule:not(.open) .caret { animation: none; }
+  @keyframes blink {
+    0% { opacity: 1; }
+    33.96% { opacity: 1; animation-timing-function: cubic-bezier(.37, 0, .63, 1); }
+    50% { opacity: .06; }
+    83.96% { opacity: .06; animation-timing-function: cubic-bezier(.37, 0, .63, 1); }
+    100% { opacity: 1; }
+  }
+  /* smoothCaret at the hero's 64/46 scale: 2 × 12.8 r1 on a 13 px label →
+     0.154em wide, 0.985em tall, 0.077em radius, its bottom 0.16em below
+     the glyph baseline (smoothCaret y 100..112.8 against the glyph
+     baseline at 111 in the 1× render) */
+  .hero-capsule .caret {
+    width: .154em; height: .985em; border-radius: .077em;
+    margin-left: 0; vertical-align: baseline; position: relative; top: .16em;
+  }
+  @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
+
+  /* ---------- harness strip ---------- */
+  /* an infinite logo loop (LogoLoop-style): two identical groups sit in a
+     nowrap track that slides left at 110 px/s, so the seam lands exactly one
+     group-width away and the join is invisible. The edges fade out with a
+     mask so items enter and leave the strip softly; the loop never reacts
+     to hover. The JS sets the animation duration from the measured group
+     width so
+     the speed stays 110 px/s at any font size. The loop is kept as a
+     single-row loop even under reduced motion (no wrapping / stacking). */
+  .strip { margin-top: 76px; padding: 26px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .strip-label {
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--faint); display: block; text-align: center;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8);
+  }
+  .strip-loop {
+    margin-top: 18px; overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.15) 4%, rgba(0, 0, 0, 0.55) 9%, #000 19%, #000 81%, rgba(0, 0, 0, 0.55) 91%, rgba(0, 0, 0, 0.15) 96%, transparent);
+    mask-image: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.15) 4%, rgba(0, 0, 0, 0.55) 9%, #000 19%, #000 81%, rgba(0, 0, 0, 0.55) 91%, rgba(0, 0, 0, 0.15) 96%, transparent);
+  }
+  .strip-track { display: flex; width: max-content; animation: stripMarquee 40s linear infinite; }
+  .strip-group { display: flex; align-items: center; gap: 56px; padding: 0 28px 0 28px; margin: 0; list-style: none; }
+  .strip-item {
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--soft); white-space: nowrap;
+  }
+  /* logos only: each harness mark is a mask painted in currentColor, so
+     all 15 read as one monochrome set on the dark strip; the brand SVG/PNG
+     sources live in assets/logos/ and keep their
+     own shapes (colours, masks and gradient fills resolve to painted
+     alpha). The harness name stays available as the item's title/aria
+     label. */
+  .strip-logo {
+    width: 56px; height: 56px; flex: none; display: inline-block;
+    background-color: currentColor;
+    -webkit-mask: var(--logo) center / contain no-repeat;
+    mask: var(--logo) center / contain no-repeat;
+  }
+  .sl-omp { --logo: url("assets/logos/omp.svg"); }
+  .sl-claude { --logo: url("assets/logos/claude.svg"); }
+  .sl-codex { --logo: url("assets/logos/codex.svg"); }
+  .sl-antigravity { --logo: url("assets/logos/antigravity.svg"); }
+  .sl-grok { --logo: url("assets/logos/grok.svg"); }
+  .sl-cursor { --logo: url("assets/logos/cursor.svg"); }
+  .sl-opencode { --logo: url("assets/logos/opencode.svg"); }
+  .sl-gemini { --logo: url("assets/logos/gemini.svg"); }
+  .sl-qwen { --logo: url("assets/logos/qwen.svg"); }
+  .sl-factory { --logo: url("assets/logos/factory.svg"); }
+  .sl-goose { --logo: url("assets/logos/goose.svg"); }
+  .sl-crush { --logo: url("assets/logos/crush.png"); }
+  .sl-copilot { --logo: url("assets/logos/copilot.svg"); }
+  .sl-cline { --logo: url("assets/logos/cline.svg"); }
+  .sl-openhands { --logo: url("assets/logos/openhands.svg"); }
+  @keyframes stripMarquee { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
+  @media (max-width: 640px) {
+    /* phones: no marquee, logos sit as balanced centered rows (5 per row,
+       3 per row on truly narrow screens) so 15 never leave an orphan */
+    .strip-track { animation: none; width: auto; justify-content: center; }
+    .strip-group { gap: 26px; padding: 0 12px; display: grid; grid-template-columns: repeat(5, max-content); justify-content: center; }
+    .strip-group[aria-hidden="true"] { display: none; }
+    /* phones: hero and strip sit closer together */
+    .hero { padding-bottom: 44px; }
+    .strip { margin-top: 26px; }
+    .nav { top: 8px; padding-bottom: 10px; }
+    .nav-in { gap: 12px; height: 50px; padding: 0 6px 0 14px; }
+    .foot-bottom { flex-direction: column; align-items: flex-start; }
+    footer { border-radius: 20px 20px 0 0; }
+  }
+  @media (max-width: 420px) {
+    .strip-group { grid-template-columns: repeat(3, max-content); }
+  }
+
+  /* ---------- sections ---------- */
+  /* anchor jumps stop below the sticky nav (62 px row + 1 px hairline =
+     63 px) so the target keeps its own top padding instead of sliding under
+     the bar, and #top (main) returns to scrollY 0 */
+  main[id], section[id] { scroll-margin-top: 63px; }
+  .section { padding: 108px 0 0; }
+  /* the section right after the harness loop sits closer to it than the
+     standard 108 px rhythm — the strip's own 26 px bottom padding is the
+     rest of the gap (was 134 px total, now 62) */
+  .strip + .section { padding-top: 36px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 9px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--faint);
+  }
+  .eyebrow::before { content: ""; width: 18px; height: 1px; background: var(--faint); }
+  .section h2 {
+    margin-top: 16px; max-width: 760px;
+    font-size: clamp(32px, 4.6vw, 52px); line-height: 1.04; font-weight: 640; letter-spacing: -0.045em;
+    /* balanced breaks: no lone orphan word ("flow.", "commands.") on the
+       last line (measured 1440 before: 689 / 109 px; 768: 516 / 186) */
+    text-wrap: balance;
+  }
+  /* sub-headings and FAQ questions get the same balanced break as the h1 and
+     section h2 (text-wrap is inherited, so the summary's flex text picks it
+     up too): "happening." (372 / 182) and "with?" (279 / 41 at 390) are the
+     orphans this removes. Browsers without text-wrap support keep the greedy
+     wrap */
+  .section h3, .faq summary { text-wrap: balance; }
+  /* body copy avoids a single-word last line where the browser can
+     (Chromium text-wrap: pretty — e.g. the 59 px "yourself." in step 01;
+     ignored elsewhere). The preview mock keeps its own wrap so the fake site
+     stays exactly as measured; line counts are unchanged at every harness
+     width (320-1920, measured) */
+  p, li { text-wrap: pretty; }
+  .preview p { text-wrap: wrap; }
+
+  /* ---------- steps ---------- */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 48px; counter-reset: step; }
+  .step {
+    border: 1px solid var(--line); border-radius: 18px; padding: 26px 24px 28px;
+    /* solid base so the mosaic rail runs behind the step card, not through it */
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.01)), #080809;
+  }
+  .step .num { font-family: var(--mono); font-size: 12px; color: var(--faint); letter-spacing: 0.08em; }
+  .step h3 { margin-top: 26px; font-size: 20px; font-weight: 600; letter-spacing: -0.025em; }
+  .step p { margin-top: 10px; color: var(--soft); font-size: 14.5px; line-height: 1.62; }
+
+  .mock {
+    border: 1px solid var(--line); border-radius: 20px; padding: 16px;
+    background: linear-gradient(180deg, #101010, #0a0a0a);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+  }
+  /* the Harnesses card is the real overlay column at 1× (MonoCore
+     settingsPanel 2540 + expanded session picker 2810–2975, real grab
+     msgfade-m43-picker.png): nameTag → orb → open capsule → settings
+     panel 8 px under it. The panel is exactly as wide as the capsule's
+     340 px floor, so the card is 340 + 22 px padding each side */
+  .mock-picker { width: min(386px, 100%); margin-left: auto; }
+  .mock-picker .ms-col { width: min(340px, 100%); }
+  .mock-picker .cap-stack { margin-top: 10px; }
+
+
+  /* ---------- feature rows ---------- */
+  .fcols { margin-top: 52px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 82px; }
+  .frow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 58px; align-items: center; }
+  .frow > * { min-width: 0; }
+  /* `.frow.rev` flips the two columns so the Features rows alternate
+     copy-left / mock-left down the section (markup is fcopy then fmedia in
+     every row — order 2/1 was the same as DOM order and never reversed
+     anything). ≤960 resets both orders to 0, back to copy above mock */
+  .frow.rev .fmedia { order: 1; }
+  .frow.rev .fcopy { order: 2; }
+  .fcopy h3 { font-size: clamp(26px, 3vw, 36px); line-height: 1.08; font-weight: 620; letter-spacing: -0.04em; }
+  .fcopy p { margin-top: 14px; color: var(--soft); font-size: 15.5px; max-width: 460px; }
+  .fcopy ul { margin-top: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; }
+  .fcopy li { position: relative; padding-left: 16px; font-size: 14.5px; color: var(--soft); line-height: 1.55; max-width: 470px; }
+  .fcopy li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); opacity: .75; }
+  .fcopy li strong { color: var(--ink); font-weight: 560; }
+  .fcopy code, .faq code {
+    font-family: var(--mono); font-size: 0.86em; padding: 1.5px 6px; border-radius: 6px;
+    background: rgba(255, 255, 255, 0.07); color: var(--ink);
+  }
+  .fmedia { min-width: 0; }
+
+  /* mock: the ask capsule with attachments + slash picker lives with the
+     other 1× overlay cards below (see .mock-capsule) */
+
+  /* mock: queue + quick-send — the real overlay stack while a turn runs and
+     the next ask is being composed: working orb → nameTag → workChip →
+     queued asks → open capsule (MonoCore queueStack.belowY 3461, workChip
+     1908, textCapsule 2001; real grab qfix-after-capq-750.png). Each qChip
+     (qChip 3517) is 24 tall, r7, opaque #0A0A0A + 22% hairline, 11 px ink
+     text with a 10 px left inset and a faint ✕ 8 px from the right; the
+     stack is content-width (text elides at 220 px) and sits 6 px under the
+     chip, centred on the orb axis. */
+  .mock-queue .ms-col { width: min(340px, 100%); }
+  .mock-queue .q-stack {
+    margin-top: 6px; display: flex; flex-direction: column; align-items: flex-start;
+    gap: 6px; max-width: 100%;
+  }
+  .mock-queue .q-row {
+    display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px 0 10px;
+    border-radius: 7px; background: #0a0a0a; border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 11px; line-height: 1; color: var(--ink); max-width: 100%;
+  }
+  .mock-queue .q-t { min-width: 0; max-width: 220px; line-height: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mock-queue .q-x { color: rgba(255, 255, 255, 0.4); font-size: 10px; flex: none; }
+  /* the open field at the real 1× scale: 340 floor, r18, 13 px text, 42 px
+     single line (16 px line box + 12 px row slack + 14) and the 16 px
+     settings glyph 21 px in from the right edge (gearBtn 2107: 26 px hit
+     box, 8 px margins, 16 px glyph, 46 px right text inset). While the
+     settings panel is open the gear morphs into a close ✕ (gearMix → 1:
+     two 12×1.8 r0.9 bars at ±45° around (6, 0.9), 72% ink); a focused
+     empty field shows the smooth caret instead of "Ask…" — 2×12.8 r1
+     (caretLineH 16 × 0.8), centred on the 16 px line box at x 12 */
+  .mock-stack .cap-stack {
+    position: relative; display: block; width: min(340px, 100%); max-width: 100%;
+    margin-top: 8px; padding: 12px 53px 12px 12px; min-height: 42px; border-radius: 18px;
+    font-size: 13px; line-height: 16px;
+  }
+  /* right 20 + the 1 px border = the real 21 px from the capsule's outer
+     edge to the glyph (1× render: gearGlyphBox right 789, capsule 810) */
+  .mock-stack .cap-stack .cap-gear {
+    position: absolute; right: 20px; top: 50%; transform: translateY(-50%);
+    width: 16px; height: 16px;
+  }
+  .mock-stack .cap-stack .caret { height: 12.8px; border-radius: 1px; }
+  .cap-caret {
+    position: absolute; left: 12px; top: 50%; width: 2px; height: 12.8px;
+    border-radius: 1px; margin: 0; transform: translateY(-50%);
+  }
+  .cap-x { position: absolute; right: 20px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); opacity: .72; }
+  .cap-x i {
+    position: absolute; left: 2px; top: 7.1px; width: 12px; height: 1.8px; border-radius: 0.9px;
+    background: var(--ink); transform-origin: 6px 0.9px;
+  }
+  .cap-x i:first-child { transform: rotate(45deg); }
+  .cap-x i:last-child { transform: rotate(-45deg); }
+
+  /* mock: the real overlay stack at its own 46 px scale (states, queue,
+     picker and monos cards) — the surface is the neutral screen the
+     overlay floats over in refs/mono-working.png (~#18191b). Column top
+     to bottom: nameTag (MonoCore 3286: 11 px mono, pad 3/7, r7, 55%
+     black, 3 px above the head), the orb (iconSize 46; buildEyes 3847:
+     eight 6x11 eyes on a 12 px ring, 2.67 s per turn), workChip (1908:
+     h22, r8, pad 8, 11 px ink label, 55% black, shimmer while working).
+     The states card adds replyBubble (2987: 12 px 15 line, r14, 8 px text inset, opaque
+     #0A0A0A + 22% hairline, max 360 wide) 6 px under the chip — where it
+     sits while the next turn's phase word runs; the queue card adds
+     qChips and the capsule; the picker card adds the settings panel. */
+  .mock-stack {
+    padding: 22px; display: grid; justify-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    background: linear-gradient(180deg, #1b1d20, #17191b);
+  }
+  .mock-stack .ms-col {
+    display: flex; flex-direction: column; align-items: center; max-width: 100%;
+  }
+  .mock-stack .name-tag {
+    margin-bottom: 3px; padding: 3px 7px; border-radius: 7px; font-size: 11px;
+  }
+  .mock-stack .mono-orb { width: 46px; height: 46px; }
+  .mock-stack .mono-orb .eye {
+    top: 13.5px; width: 6px; height: 11px; border-radius: 3px;
+  }
+  .mock-stack .mono-orb .e1 { left: 14px; }
+  .mock-stack .mono-orb .e2 { left: 26px; }
+  .mock-stack .mono-orb .ring i {
+    width: 6px; height: 11px; margin: -5.5px 0 0 -3px; border-radius: 3px;
+    transform: rotate(var(--r)) translateY(-12px);
+  }
+  .mock-stack .chip {
+    margin-top: 6px; display: inline-flex; align-items: center; height: 22px; padding: 0 8px;
+    border: 0; border-radius: 8px; background: rgba(0, 0, 0, 0.55);
+    font-size: 11px; line-height: 1; color: var(--ink);
+  }
+
+  /* mock: capsule with attachments + the slash picker at 1× — the real
+     textCapsule (MonoCore 1973) with the chip row (chipsRep 2409) and
+     pickerBox (3130), verified against a 2× offscreen render of the
+     current QML: 340×72 r18 #0A0A0A + 22% hairline; the column is inset
+     12/8 with 6 px of slack, holding a 28 px input row (13 px text on a
+     16 px line, 2×12.8 r1 caret at the text advance end, 16 px gear
+     glyph 21 px in from the right edge) and the 24 px chip row 6 px
+     under it (r7, 10% white, 18 px r5 thumb only when one exists, 11 px
+     #n — blue #4d9eff for images, white otherwise — 10 px 0.40 dim,
+     10 px 0.40 ✕ 8 px from the right edge, 10 px left inset, 16 px slack
+     before the ✕, 6 px between chips; the row is content-width and sits
+     on the orb axis). A "/" token opens pickerBox: 320 wide centred
+     10 px in from each capsule edge, 6 px below it, r14, six 28 px rows
+     from the panel top + 8 px slack, the highlighted row full-width at
+     10% white, 130 px mono 12 px command column, 8 px gap, 11 px 0.40
+     description eliding at the right. A bare "/" (empty filter) lists all
+     6 commands and then every installed skill — pickerRows appends
+     root.skills (from ~/.agents/skills and the config skills dir,
+     name from the frontmatter, description flattened and capped at 110
+     chars, sorted) after the commands; offscreen render of the current
+     QML with this machine's 9 skills (pass 22) gave 15 rows, 428 tall,
+     skill names eliding in the same 130 px column (/example-skill-name
+     → "/example-skill-…") and the same 0.40 descriptions */
+  .mock-capsule .ms-col { width: min(340px, 100%); }
+  .mock-capsule .cap-stack { margin-top: 10px; padding: 6px 7px 6px 11px; }
+  .mock-capsule .cap-field {
+    position: relative; min-height: 28px; padding: 6px 46px 6px 0;
+    display: flex; align-items: center; min-width: 0;
+  }
+  .mock-capsule .cap-text { min-width: 0; font-size: 13px; line-height: 16px; overflow-wrap: anywhere; }
+  .mock-capsule .cap-field .cap-gear { right: 13px; }
+  /* the real smoothCaret spans 2..14.8 of the 16 px line box (centred),
+     so lift the inline caret 1.2 px off text-bottom */
+  .mock-capsule .caret { margin-left: 0; position: relative; top: -1.2px; }
+  .tok { color: var(--blue); }
+  .cap-chips { display: flex; gap: 6px; height: 24px; margin-top: 6px; }
+  .att {
+    position: relative; flex: none; display: inline-flex; align-items: center; gap: 4px;
+    height: 24px; padding: 0 24px 0 10px; border-radius: 7px;
+    background: rgba(255, 255, 255, 0.10); font-size: 11px; line-height: 1;
+  }
+  .att-thumb { width: 18px; height: 18px; border-radius: 5px; background: linear-gradient(135deg, #3d4a5a, #212832); flex: none; }
+  .att-ref { font-size: 11px; color: var(--blue); }
+  .att-dim { font-size: 10px; color: rgba(255, 255, 255, 0.40); }
+  .att-x {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    font-size: 10px; line-height: 1; color: rgba(255, 255, 255, 0.40);
+  }
+  .picker-box {
+    width: min(320px, calc(100% - 20px)); margin-top: 6px; padding-bottom: 6px;
+    border-radius: 14px; background: #0a0a0a; border: 1px solid rgba(255, 255, 255, 0.22);
+    overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr);
+  }
+  /* 9 px + the 1 px border = the QML row's 10 px inset, so the 130 px
+     name column and the 152 px description land on the real offsets */
+  .pk-row { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 9px; min-width: 0; }
+  .pk-row.on { background: rgba(255, 255, 255, 0.10); }
+  /* line-height: normal (not 1) on every eliding single-line cell in the
+     mocks (pk-name, pk-desc, .q-t, .mp-t): overflow hidden + text-overflow
+     ellipsis clips to the line box, and line-height 1 is shorter than the
+     fonts' own content height (JetBrains Mono 12 px = 14 px, Inter 11 px =
+     12 px, 9 px = 10 px), so it cut the descenders off every /name, skill
+     description and session title (the real QML Text rows use the font's
+     natural height centred in the 28/24/22 px row, no per-text clip). The
+     flex centring keeps the rows at their exact heights and glyphs in place */
+  .pk-name {
+    flex: none; width: 130px; font-family: var(--mono); font-size: 12px; line-height: normal; color: var(--ink);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  /* the QML desc column is a fixed parent.width − 148 = 152 px in the
+     300 px row, so it ends 20 px in from the panel's right edge (10 px
+     row inset + 10 px slack): the same margin reproduces its elision */
+  .pk-desc {
+    flex: 1; min-width: 0; margin-right: 10px; font-size: 11px; line-height: normal; color: rgba(255, 255, 255, 0.40);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  /* mock: many monos — the real MonoCore face at 1× (iconItem 3661: a flat
+     46 px disc in the mono's colour, no rim, border or shadow; eyes are
+     6×11 r3 pills at x 14/26, y 13.5 — bases ±6, 4 px above centre —
+     #0A0A0A only when the body is white (luminance > 0.8), white on every
+     other colour) with the same nameTag as the states/queue cards 3 px
+     under it, then the settings panel */
+  .mock-monos { gap: 18px; }
+  .orb-row { display: grid; grid-template-columns: repeat(3, 1fr); justify-items: center; gap: 16px 8px; width: 100%; }
+  .orb-cell { width: 46px; display: grid; justify-items: center; gap: 3px; }
+  .mock-stack .orb-cell .name-tag { margin: 0; }
+  .mini-orb { position: relative; width: 46px; height: 46px; border-radius: 50%; background: var(--b); }
+  .mini-orb i { position: absolute; top: 13.5px; width: 6px; height: 11px; border-radius: 3px; background: var(--e); }
+  .mini-orb i:first-child { left: 14px; }
+  .mini-orb i:last-child { left: 26px; }
+
+  /* settings panel — MonoCore settingsPanel 2540: width = the capsule's
+     340 floor, r16, panelBg #0A0A0A + 10% white hairline + 1 px 7%
+     catchlight; 10/10/8 padding, 4 px between sections. Header 18 px:
+     "MONOS" 8 px DemiBold, 1.5 px tracking, inkFaint 0.40; add-mono
+     18 px circle at 5.5% white with 7×1.3 r0.65 inkDim bars. Mono tile
+     36 px, r10, 6.5% white while picking; colour dot 14 px (1 px 32%
+     ring) at x 16; name x 32, 11 px Medium, ink for the active mono and
+     inkDim 0.66 for the rest; session pill h18 r9 pad 8, 8 px Medium —
+     "auto" or the bound session's label, 5.5% white + inkDim at rest,
+     14% + ink while picking. Expanded picker (pickCol 2840): inset card
+     r10, 3% white + 7% hairline, 3 px pad, 1 px row gap; rows 22 px r7
+     with 9 px titles (ink for auto/the current session, 0.66 live bridge
+     panes, 0.40 on-disk sessions), the 2-char harness tag (8 px, 0.40)
+     for non-omp rows, and a 4 px state dot at the right (ink current /
+     working, 0.66 live, 0.18 on disk); titles take the row width − 52 */
+  .mono-panel {
+    position: relative; width: min(340px, 100%);
+    margin-top: 8px; padding: 10px 10px 8px;
+    border-radius: 16px; background: #0a0a0a;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+  }
+  .mono-panel::before {
+    content: ""; position: absolute; left: 1px; right: 1px; top: 1px; height: 1px; border-radius: 1px;
+    background: rgba(255, 255, 255, 0.07); pointer-events: none;
+  }
+  .mp-head { display: flex; align-items: center; justify-content: space-between; height: 18px; }
+  .mp-title { padding-left: 2px; font-size: 8px; font-weight: 600; letter-spacing: 1.5px; color: rgba(255, 255, 255, 0.40); }
+  .mp-plus { position: relative; width: 18px; height: 18px; border-radius: 50%; background: rgba(255, 255, 255, 0.055); }
+  .mp-plus::before, .mp-plus::after {
+    content: ""; position: absolute; left: 50%; top: 50%; border-radius: 0.65px; background: rgba(255, 255, 255, 0.66);
+  }
+  .mp-plus::before { width: 7px; height: 1.3px; margin: -0.65px 0 0 -3.5px; }
+  .mp-plus::after { width: 1.3px; height: 7px; margin: -3.5px 0 0 -0.65px; }
+  .mp-tile { display: flex; align-items: center; height: 36px; margin-top: 4px; border-radius: 10px; }
+  .mp-tile.picking { background: rgba(255, 255, 255, 0.065); }
+  .mp-dot { flex: none; width: 24px; height: 24px; margin-left: 4px; display: grid; place-items: center; }
+  .mp-dot i { display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--c); border: 1px solid rgba(255, 255, 255, 0.32); }
+  .mp-name {
+    flex: 1; min-width: 0; margin-left: 4px; padding-right: 6px;
+    font-size: 11px; font-weight: 500; color: rgba(255, 255, 255, 0.66);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .mp-tile.active .mp-name { color: var(--ink); }
+  .mp-pill {
+    flex: none; height: 18px; padding: 0 8px; margin-right: 6px; border-radius: 9px;
+    display: inline-flex; align-items: center;
+    background: rgba(255, 255, 255, 0.055);
+    font-size: 8px; font-weight: 500; line-height: 1; color: rgba(255, 255, 255, 0.66);
+  }
+  .mp-tile.picking .mp-pill { background: rgba(255, 255, 255, 0.14); color: var(--ink); }
+  .mp-pick {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; margin-top: 3px; padding: 3px;
+    border-radius: 10px; background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .mp-row {
+    display: flex; align-items: center; min-width: 0; height: 22px; padding: 0 8px;
+    border-radius: 7px; font-size: 9px; line-height: 1; color: rgba(255, 255, 255, 0.40);
+  }
+  .mp-row.live { color: rgba(255, 255, 255, 0.66); }
+  .mp-row.current { color: var(--ink); }
+  .mp-t { flex: none; width: calc(100% - 36px); line-height: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mp-h { flex: none; margin-left: auto; font-size: 8px; color: rgba(255, 255, 255, 0.40); }
+  .mp-state { flex: none; margin-left: auto; width: 4px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.18); }
+  .mp-h + .mp-state { margin-left: 6px; }
+  .mp-row.live .mp-state { background: rgba(255, 255, 255, 0.66); }
+  .mp-row.current .mp-state { background: var(--ink); }
+
+  /* ---------- feature cards ---------- */
+  .cards-head { margin-top: 96px; }
+  .cards-head h2 { font-size: clamp(28px, 3.4vw, 40px); }
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 36px; }
+  .fcard {
+    border: 1px solid var(--line); border-radius: 16px; padding: 22px;
+    /* solid base so the mosaic rail runs behind the card, not through it */
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.008)), #080809;
+  }
+  .fcard svg { width: 22px; height: 22px; stroke: var(--ink); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+  /* the "Cursor-aware" card draws Mono's face (eyes that follow the pointer)
+     the way the brand orb does: an outlined 18-unit disc with the idle pair
+     filled, at MonoCore idleEye's own ±6 / −4 placement on a 46 disc scaled
+     into the 24-unit icon box (eyes 2.35×4.3 r1.17 at x 8.48 / 13.18,
+     y 8.28). Two bare outline pills alone read as "00" at 22 px */
+  .fcard svg .eye { fill: var(--ink); stroke: none; }
+  .fcard h3 { margin-top: 18px; font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
+  .fcard p { margin-top: 8px; font-size: 13.5px; color: var(--soft); line-height: 1.6; }
+
+  /* ---------- FAQ ---------- */
+  .faq { margin-top: 40px; display: grid; gap: 0; border-top: 1px solid var(--line); max-width: 820px; }
+  .faq details { border-bottom: 1px solid var(--line); }
+  .faq summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; gap: 18px;
+    padding: 22px 2px; font-size: 16.5px; font-weight: 540; letter-spacing: -0.015em;
+  }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after {
+    content: "+"; margin-left: auto; font-family: var(--mono); font-size: 18px; color: var(--faint);
+    transition: transform .2s ease, color .2s ease;
+  }
+  .faq details[open] summary::after { transform: rotate(45deg); color: var(--ink); }
+  .faq summary:hover { color: #fff; }
+  .faq .a { padding: 0 44px 24px 2px; color: var(--soft); font-size: 15px; line-height: 1.65; max-width: 720px; }
+  .faq .a.cut { overflow: hidden; }
+  .faq .a p + p { margin-top: 10px; }
+
+  /* ---------- install ---------- */
+  .install-block { margin-top: 48px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 40px; align-items: start; }
+  .install-block > * { min-width: 0; }
+  .term {
+    border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
+    background: #0a0a0a; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+  }
+  .term-head {
+    display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+    border-bottom: 1px solid var(--line); background: linear-gradient(#101010, #0c0c0c);
+    font-family: var(--mono); font-size: 11px; color: var(--faint); letter-spacing: 0.06em;
+  }
+  .copy-btn {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
+    height: 28px; padding: 0 11px; border-radius: 8px; cursor: pointer;
+    background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line);
+    font-family: var(--font); font-size: 11.5px; color: var(--soft); letter-spacing: 0;
+    transition: background .15s ease, color .15s ease;
+  }
+  .copy-btn:hover { background: rgba(255, 255, 255, 0.12); color: var(--ink); }
+  .term-body { padding: 20px 20px 22px; font-family: var(--mono); font-size: 13px; line-height: 2.05; overflow-x: auto; }
+  .term-body .line { white-space: pre; }
+  .term-body .p { color: var(--faint); user-select: none; }
+  .term-body .cmd { color: var(--ink); }
+  /* keep "&& cd mono" together when the clone line wraps on a phone */
+  .term-body .nw { white-space: nowrap; }
+  /* the alignment spaces before each comment; hidden once comments stack
+     under their command on phones (see ≤620) */
+  .term-body .cs { white-space: pre; }
+  .term-body .c { color: var(--faint); }
+  .install-text p { color: var(--soft); font-size: 14.5px; }
+  .install-text ul { margin-top: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; }
+  .install-text li { position: relative; padding-left: 16px; font-size: 14px; color: var(--soft); line-height: 1.55; }
+  .install-text li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); opacity: .7; }
+  .install-text li strong { color: var(--ink); font-weight: 560; }
+
+  /* ---------- footer ---------- */
+  /* closing panel: slim rounded-top slab, brand left, legal right */
+  footer { position: relative; margin-top: 118px;
+    padding: 20px 0; overflow: clip;
+    border: 1px solid var(--line-2); border-bottom: none;
+    border-radius: 28px 28px 0 0;
+    background:
+      radial-gradient(120% 90% at 50% -30%, rgba(177, 140, 245, 0.10), transparent 62%),
+      linear-gradient(180deg, #0d0d10, #09090b); }
+  /* mosaic lives on the page edges: sparse rails behind everything */
+  #edgeMosaic { position: absolute; top: 0; left: 0; width: 100%; display: block;
+    z-index: -1; pointer-events: none; }
+  .foot-brand { display: inline-flex; align-items: center; gap: 10px; }
+  /* the closing brand moment: the orb blinks on a slow cadence */
+  .foot-brand .brand-orb { width: 22px; height: 22px; }
+  .foot-brand .brand-orb rect { transform-box: fill-box; transform-origin: center; animation: footBlink 4.6s linear infinite; }
+  @keyframes footBlink { 0%, 90.5%, 96.5%, 100% { transform: scaleY(1); } 93.5% { transform: scaleY(0.14); } }
+  @media (prefers-reduced-motion: reduce) { .foot-brand .brand-orb rect { animation: none; } }
+  .foot-name { display: flex; flex-direction: column; gap: 2px; }
+  .foot-name b { font-size: 15px; font-weight: 620; letter-spacing: -0.02em; }
+  .foot-bottom { display: flex; align-items: center; justify-content: space-between;
+    gap: 10px 24px; flex-wrap: wrap; }
+  .foot-copy { font-size: 12.5px; color: var(--faint); }
+  .foot-copy a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  .foot-made { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--faint);
+    padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03); }
+  .foot-made svg { width: 16px; height: 16px; flex: none; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 960px) {
+    .split { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+    .mock-picker { margin-left: 0; }
+    .frow, .frow.rev { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+    .fcopy p, .fcopy li { max-width: 100%; }
+    .frow.rev .fmedia { order: 0; }
+    .frow.rev .fcopy { order: 0; }
+    .steps { grid-template-columns: 1fr; }
+    .cards { grid-template-columns: repeat(2, 1fr); }
+    .install-block { grid-template-columns: 1fr; }
+    .foot-grid { grid-template-columns: 1fr 1fr; }
+    /* gaps tighten on tablets; the brand's auto margin pushes the buttons
+       right at every width */
+    .nav-in { gap: 20px; }
+    .stage-wrap { max-width: 100%; margin-top: 0; }
+  }
+  @media (max-width: 659px) {
+    .brand { font-size: 15px; }
+    .brand .for { display: none; }
+    .brand-orb { width: 24px; height: 24px; }
+    .nav .btn-sm { height: 34px; padding: 0 14px; font-size: 13.5px; }
+    .nav .gh-link { width: 38px; padding: 0; margin-right: -10px; }
+    .nav .gh-ico { width: 22px; height: 22px; }
+  }
+  /* the 64-char comment line in the terminal is 519 px at 13 px; the 1.25fr
+     column only leaves it room from a 970 px viewport (961-968 overflowed by
+     5 px and showed a clipped comment), so the install block stays stacked
+     until 1000 px where the card has 19 px to spare */
+  @media (max-width: 1000px) {
+    .install-block { grid-template-columns: 1fr; }
+  }
+  /* 921-960 still has the split hero, so its stage is as narrow as the
+     desktop's (378-396 px): keep the desktop stage body (580), cards (84)
+     and heading rules there. ≤960 no longer changes the stage, so 960 and
+     961 render the same stage (measured 960: body 580, big 51.84 px, gap
+     actions→cards 25.0; 961: 580, 51.89, 24.9) instead of stepping 44 →
+     51.9 across a 1 px resize. */
+  /* 621-920 is the stacked hero with a wide stage (559-640 px) but the
+     shorter 540 px body (80 px cards). A 5.4vw heading followed the viewport,
+     so the "grown" heading only beat the resting one by 9% at 900-920
+     (37.8 → 41.4) and 13% at 844 while phones grew 31% and desktop 29-35%.
+     Size both headings off the stage itself (cqw): resting 32-34.6 px,
+     reply 42-42.2 px — a steady 21-25% growth at every stacked width and
+     still a 10-8 px gap above the cards (960's 5.4vw never fit 540: it
+     left 0 px at 900-960). The 42 px floor is the ≤620 reply size, so the
+     reply heading no longer dips 42 → 40 across the 620/621 switch
+     (measured 620: 42, 621: 42, 700: 42, 736+: 42.11, 920: 42.11). */
+  @media (min-width: 621px) and (max-width: 920px) {
+    .stage-body { --stage-h: 540px; }
+    .pv-title { font-size: clamp(30px, 6.4cqw, 38px); }
+    .pv-title.big { font-size: clamp(40px, 8.4cqw, 48px); }
+    /* shorter 540 body: crop the phone at 96 px so the grown heading's
+       actions row keeps a 9 px gap above it instead of 1 px */
+    .pv-phone { height: 96px; }
+  }
+  @media (max-width: 620px) {
+    .hero { padding-top: 34px; }
+    .hero h1 { font-size: clamp(60px, 15vw, 78px); max-width: none; }
+    .hero .lede { font-size: 18px; }
+    .hero .cta-row .btn { height: 48px; font-size: 15.5px; padding-inline: 22px; }
+    .hero-visual { width: 100%; }
+    .stage-wrap { margin-top: 0; }
+    .stage-body { --stage-h: 486px; }
+    .pv-page { padding: 14px 18px 18px; }
+    .pv-hero { margin-top: 150px; }
+    .pv-title { font-size: 27px; }
+    .pv-title.big { font-size: 34px; }
+    .pv-sub { font-size: 12px; }
+    .pv-phone { display: none; }
+    /* MonoCore replyBubble clamps its x to 8 px inside the screen edge
+       (Math.max(8, …) at 1x); at this 64/46 scale that is 11 px, so the
+       bubble never runs edge-to-edge on a narrow stage (was 1 px at 280,
+       4 px at 320) — the demo reply wraps to two lines ≤333 instead.
+       Cross-axis margins (not max-width) so replyColumnW() can subtract
+       them and still compute the exact 4-line wrap column */
+    .hero-reply { margin-inline: 11px; }
+    .cards { grid-template-columns: 1fr; }
+    .foot-grid { grid-template-columns: 1fr; }
+    .section { padding-top: 76px; }
+    .fcols { gap: 64px; }
+    .term-body { font-size: 11.5px; }
+    .term-body .line { white-space: pre-wrap; }
+    /* stack each comment under its command with a 2ch indent, wrapped lines
+       hanging under the comment text, so a wrapped comment never reads like a
+       shell line that lost its prompt */
+    .term-body .c { display: block; padding-left: 4ch; text-indent: -2ch; }
+    .term-body .c .cs { display: none; }
+  }
+  /* the demo's own ask ("make the hero heading bigger") wraps to two lines
+     once the capsule is under ~299 px wide (stage 331 = 373 px viewport;
+     measured capH 78 through 372, 55 at 373): the 162 px lane offset was
+     tuned for the one-line capsule (32 px clear at 390), so the wrapped
+     capsule left the preview eyebrow only 10 px (2 px at 280). Reserve the
+     same 32 px for the two-line capsule and grow the body by the same
+     22 px so the reply state keeps the 19 px bottom padding it has at 320
+     today (measured after: 24 px at 280-287, 32 px at 288-372). */
+  @media (max-width: 372px) {
+    .pv-hero { margin-top: 184px; }
+    .stage-body { --stage-h: 492px; }
+  }
+  /* ≤313 the preview sub wraps to a third line (+18 px) and ≤287 the
+     eyebrow to a second (+15): grow the body again so the grown heading's
+     actions row keeps a 18-23 px floor instead of the 1 px it reached at
+     492 (measured bottom 490 / 495 against inner 491) */
+  @media (max-width: 620px) {
+    .pv-actions { margin-top: 9px; }
+  }
+  @media (max-width: 340px) {
+    /* the full sample headline is wider than the old mock copy: step the
+       grown size down so it stays on three lines instead of four */
+    .pv-title { font-size: 26px; }
+    .pv-title.big { font-size: 31px; }
+    /* the full sub copy + third "See a demo" button are taller than the old
+       mock: tighten the 320 tier so the actions row stays inside the stage
+       (was 40 px past the bottom at 320, 61 with the grown heading) */
+    .pv-hero { margin-top: 150px; }
+    .pv-sub { font-size: 11.5px; line-height: 1.5; }
+    /* all three buttons stay on one row at 320 (232 of 242 px): on two rows
+       the grown heading's actions row ran 8 px past the stage bottom */
+    .pv-actions { gap: 4px; }
+    .pv-btn, .pv-ghost { height: 31px; font-size: 11px; padding-inline: 8px; }
+    .pv-btn { gap: 4px; padding-left: 10px; }
+  }
+  @media (max-width: 310px) {
+    /* the Mono name tag floats over the centre of this band; at 280-310
+       the sample wordmark reaches it, so keep just the mark */
+    .pv-logo { font-size: 0; gap: 0; }
+    .pv-btn, .pv-ghost { white-space: nowrap; }
+    .pv-actions { flex-wrap: wrap; gap: 8px 12px; }
+  }
+  @media (max-width: 313px) {
+    .stage-body { --stage-h: 528px; }
+    .pv-title { font-size: 22px; }
+    .pv-title.big { font-size: 26px; }
+  }
+  @media (max-width: 365px) {
+    /* phone card: the capsule is 314–234 wide, not the real 340, so the
+       picker is 294–214 instead of 320. Below 366 it is ≤ 259 wide, where
+       the real 130 px command column would leave the description 46–86 px,
+       so narrow the column to 96 and keep the descriptions readable.
+       366–420 keeps the real 130 px column (picker 260–294 → desc 92–126)
+      so skill names stay distinguishable (/a-medium-skill fits whole,
+      the longer ones elide to /a-medium-ski… rather than four
+      identical /a-medium… rows) */
+    .mock-capsule .pk-name { width: 96px; }
+  }
+  /* phones: the overlay cards keep MonoCore's real 1× column. MonoCore's
+     textCapsule is Math.max(340, …), settingsPanel is textCapsule.width
+     (340) and pickerBox is fixed 320 centred under it, desc = row 300 −
+     130 name − 8 gap − 10 margin = 152 px. With the 22 px card padding the
+     340 column only got 304–332 px on a 390–420 phone (picker 284–312,
+     desc 116–144) and at 320 the picker description shrank to 80 px.
+     ≤420 the card trades its frame for the column: 10 px padding + a 6 px
+     bleed into the wrap's ≥20 px gutter puts 340 / 320 back exactly on a
+     390 phone (card 363, column 340, picker 320, desc 152) and scales
+     with the screen below (320: column 270, picker 250, desc 116; 280:
+     picker 210, desc 76). .mock-picker's fixed width goes auto so the
+     same -6 px margins grow it symmetrically. */
+  @media (max-width: 420px) {
+    .mock-stack { padding: 10px; margin-inline: -6px; }
+    .mock-picker { width: auto; }
+  }
+  /* short landscape viewports — phones on their side (844×390, 926×428,
+     667×375, 568×320) AND short desktop windows (1024×400, 1280×400,
+     1440×400, a laptop browser with the lower half taken by a terminal):
+     the 76 px top padding / 96 px centred tier put the 9.5ch-limited 3-line
+     58 px headline at 193–353 on 844×390 (lede 375–453, CTA 483–527, only
+     the kicker and headline in the first screen) and at ≥961 the centred
+     67–96 px headline ran 251–437 (1024) / 208–470 (1440) with the CTA at
+     595–639 / 638–682 — half the headline and both CTAs below a 400 px fold.
+     The same cut held up to 700 px tall: at 1024×600 the CTA sat 595–639
+     (fold 600) and the meta row 667–701, at 1280×600 CTA 624–668 / meta
+     696–729, at 1440×600 CTA 638–682 / meta 710–744, at 1920×600 CTA
+     640–684 / meta 712–745; 1280×481 hid the CTA completely; 768×600 kept
+     the copy but pushed the stage to 620–1162 (below the fold). Tighten the
+     copy whenever the viewport is short and landscape so kicker, the 2-line
+     headline, the whole lede and both CTAs land in the first screen
+     (measured 844×390: h1 193–353 → 133–222, CTA 483–527 → 319–363, page
+     9877 → 9688; 926×428 split: h1 240–409 → 133–222, CTA 483–527 → 343–387;
+     1024×400: h1 251–437 → 133–222, lede 459–565 → 234–303, CTA 595–639 →
+     319–363, meta 667–701 → 377–411, stage top 139 → 87; 1440×400: h1
+     208–470 → 133–222, CTA 638–682 → 319–363, meta 710–744 → 377–411;
+     1920×400 the same; 1024×600: CTA 595–639 → 319–363, meta 667–701 →
+     377–411, stage top 139 → 87). The 20 px column gap narrows the stage's
+     left edge 10 px in the ≥961 split (1024: x 550 → 540, width 426 → 436,
+     0 page-height change beyond the 52 px tighter hero: 7286 → 7234);
+     stage internals (pv-title 55.3 px at 1024, 62 px at ≥1180) are set by
+     their own tier and unchanged. ≤744 height: the full tier's row is
+     139–721 (the 582 px stage) with the copy centred against it, so in
+     701–744 tall landscape windows the meta row and the stage bottom fall
+     past the fold — measured at height 720: 1280 meta 696–729 / stage
+     139–721, 1366 meta 704–737, 1440 meta 710.5–743.7, 1920 meta 712–745
+     (1024×720 meta 667–700.5 fits, stage 1 px past the fold); at 1920×744
+     the meta row still ends 1 px below the fold. From 745 up the full tier
+     fits whole at every width (meta bottom 745 at 1920/2560, 743.7 at
+     1440, 737 at 1366, 728.5 at 1280, stage bottom 721; 1920×745 meta
+     bottom = the fold), so 701–744 is compact too and 745+ keeps the full
+     67–96 px headline (1280×768, 1366×768, 1440×900, 1920×1080). The
+     1024×600 harness viewport is in this tier (page 7286 → 7234); every
+     other harness viewport is above 745 tall except 844×390, already
+     here. */
+  @media (max-height: 744px) and (orientation: landscape) {
+    .hero { padding-top: 24px; }
+    /* stacked ≤920 is unaffected (single row sized to its content); in the
+       ≥921 split (921–960 and ≥961) the copy sits top-aligned with the
+       stage instead of centred against its 582 px height */
+    .hero-grid { gap: 20px; align-items: start; }
+    .hero h1 { margin-top: 14px; max-width: none; font-size: clamp(36px, 7vw, 48px); }
+    .hero .lede { margin-top: 12px; font-size: 15px; line-height: 1.55; max-width: 560px; }
+    .hero .cta-row { margin-top: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .btn, .hero-capsule, .hero-reply, .pv-title, .skip-link { transition: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="edgeMosaic" aria-hidden="true"></canvas>
+
+<a class="skip-link" href="#top">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="Mono home">
+      <svg class="brand-orb" viewBox="0 0 46 46" aria-hidden="true">
+        <circle cx="23" cy="23" r="22" fill="#0a0a0a" stroke="rgba(255,255,255,0.28)"/>
+        <rect x="14" y="13.5" width="6" height="11" rx="3" fill="#fff"/>
+        <rect x="26" y="13.5" width="6" height="11" rx="3" fill="#fff"/>
+      </svg>
+      Mono <span class="for">for your desktop</span>
+    </a>
+    <a class="btn btn-ghost btn-sm gh-link" href="https://github.com/VinoSiix/mono" aria-label="GitHub">
+      <svg class="gh-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+    </a>
+    <a class="btn btn-primary btn-sm" href="#install">Install</a>
+  </div>
+</header>
+
+<main id="top" tabindex="-1">
+
+  <!-- ============ hero ============ -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <h1>Say what<br><span class="dim">should change.</span></h1>
+        <p class="lede">Mono is a small orb that floats over your desktop while you build. Click it, type or say an ask, and <strong>the agent already on your project</strong> makes the edit.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#install">Install</a>
+          <a class="btn btn-ghost" href="#how">See how it works</a>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="stage-wrap">
+        <div class="stage" id="stage" role="img" aria-label="Mono floating over a local site preview: an ask is typed, the orb becomes a working ring, and a reply lands as the heading grows">
+          <div class="stage-body">
+            <div class="preview" aria-hidden="true">
+              <div class="pv-chrome">
+                <span class="pv-dots"><i></i><i></i><i></i></span>
+                <span class="pv-url"><span class="pv-url-t">demo.example.com</span></span>
+              </div>
+              <div class="pv-page">
+                <div class="pv-nav">
+                  <span class="pv-logo"><span class="pv-mark"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7.5" fill="#121316"/><g fill="#fff" fill-opacity=".22"><rect x="6" y="6" width="4" height="4" rx="1.2"/><rect x="11" y="6" width="4" height="4" rx="1.2"/><rect x="16" y="6" width="4" height="4" rx="1.2"/><rect x="6" y="16" width="4" height="4" rx="1.2"/><rect x="11" y="16" width="4" height="4" rx="1.2"/><rect x="16" y="16" width="4" height="4" rx="1.2"/><rect x="6" y="11" width="4" height="4" rx="1.2"/></g><rect x="11" y="11" width="9" height="4" rx="2" fill="#14765a"/></svg></span>Acme</span>
+                  <span class="pv-burger"><i></i><i></i></span>
+                </div>
+                <div class="pv-hero">
+                  <span class="pv-chip">Free</span>
+                  <h3 class="pv-title" id="pvTitle">A simple booking page for your business.</h3>
+                  <div class="pv-actions"><span class="pv-btn">Get started <i>→</i></span><span class="pv-ghost">Log in</span><span class="pv-ghost">See a demo</span></div>
+                </div>
+                <div class="pv-phone">
+                  <div class="pv-phone-device">
+                    <div>
+                      <span class="pv-phone-side l" style="top:112px;height:26px"></span>
+                      <span class="pv-phone-side l" style="top:162px;height:50px"></span>
+                      <span class="pv-phone-side l" style="top:222px;height:50px"></span>
+                      <span class="pv-phone-side" style="top:186px;height:78px;right:-2.5px;border-radius:0 2px 2px 0;background:linear-gradient(270deg,#2a2b2e,#6f7276 70%,#3a3c40)"></span>
+                      <div class="pv-phone-band">
+                        <div class="pv-phone-bezel">
+                          <div class="pv-pm-screen">
+                            <div class="pv-pm-bar">
+                              <span class="pv-pm-time">9:41</span>
+                              <span class="pv-pm-island"><span class="pv-pm-cam"></span></span>
+                              <span class="pv-pm-icons">
+                                <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3.2" height="4" rx="1"/><rect x="4.9" y="5.5" width="3.2" height="6.5" rx="1"/><rect x="9.8" y="3" width="3.2" height="9" rx="1"/><rect x="14.7" y="0" width="3.2" height="12" rx="1"/></svg>
+                                <svg width="17.5" height="12" viewBox="0 0 17.5 12" fill="currentColor" stroke="currentColor" stroke-width=".5" stroke-linejoin="round" aria-hidden="true"><path d="M8.75 11.75L6.70 9.70A2.9 2.9 0 0 1 10.80 9.70ZM5.92 8.92L4.65 7.65A5.8 5.8 0 0 1 12.85 7.65L11.58 8.92A4.0 4.0 0 0 0 5.92 8.92ZM3.87 6.87L2.60 5.60A8.7 8.7 0 0 1 14.90 5.60L13.63 6.87A6.9 6.9 0 0 0 3.87 6.87ZM1.82 4.82L0.62 3.62A11.5 11.5 0 0 1 16.88 3.62L15.68 4.82A9.8 9.8 0 0 0 1.82 4.82Z"/></svg>
+                                <svg width="27" height="13" viewBox="0 0 27 13" aria-hidden="true"><rect x=".5" y=".5" width="23" height="12" rx="3.7" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.4" fill="currentColor"/><path d="M25 4.4v4.2c.9-.3 1.5-1.2 1.5-2.1S25.9 4.7 25 4.4Z" fill="currentColor" opacity=".45"/></svg>
+                              </span>
+                            </div>
+                            <div class="pv-pm-body">
+                              <div class="pv-pm-url">demo.example.com/<span>your-business</span></div>
+                              <div class="pv-pm-biz">
+                                <span class="pv-pm-ava">Y</span>
+                                <div><b>Your Business</b><small>30 min appointment</small></div>
+                              </div>
+                            </div>
+                            <span class="pv-pm-glare"></span>
+                            <span class="pv-pm-ring"></span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="demo-cursor" id="demoCursor" aria-hidden="true"></div>
+            <div class="overlay" aria-hidden="true">
+              <div class="name-tag">Mono</div>
+              <div class="mono-orb" id="heroOrb">
+                <div class="eye e1"></div>
+                <div class="eye e2"></div>
+                <!-- the six ring eyes, collapsed on the pair until buildEyes morphs them in -->
+                <div class="eye spare"></div>
+                <div class="eye spare"></div>
+                <div class="eye spare"></div>
+                <div class="eye spare"></div>
+                <div class="eye spare"></div>
+                <div class="eye spare"></div>
+              </div>
+              <div class="status-chip hero-status" id="heroStatus" hidden><span class="shimmer" id="heroStatusWord">Thinking…</span></div>
+              <div class="reply-bubble hero-reply" id="heroReply" hidden><span id="heroReplyText"></span><span class="reply-anchor" id="heroReplyAnchor" aria-hidden="true"></span><span class="reply-caret" id="heroReplyCaret" aria-hidden="true" hidden></span></div>
+              <div class="capsule hero-capsule" id="heroCapsule">
+                <span class="capsule-input"><span id="heroTyped"></span><span class="caret"></span></span>
+                <span class="cap-gear" aria-hidden="true"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ harness strip ============ -->
+  <section class="strip" aria-label="Works with the agents you already run">
+    <div class="wrap">
+      <div class="strip-loop" id="stripLoop">
+        <div class="strip-track" id="stripTrack">
+          <ul class="strip-group" id="stripGroup">
+            <li class="strip-item" title="omp" aria-label="omp"><i class="strip-logo sl-omp" aria-hidden="true"></i></li>
+            <li class="strip-item" title="Claude Code" aria-label="Claude Code"><i class="strip-logo sl-claude" aria-hidden="true"></i></li>
+            <li class="strip-item" title="Codex" aria-label="Codex"><i class="strip-logo sl-codex" aria-hidden="true"></i></li>
+            <li class="strip-item" title="Antigravity" aria-label="Antigravity"><i class="strip-logo sl-antigravity" aria-hidden="true"></i></li>
+            <li class="strip-item" title="Grok Build" aria-label="Grok Build"><i class="strip-logo sl-grok" aria-hidden="true"></i></li>
+            <li class="strip-item" title="Cursor Agent" aria-label="Cursor Agent"><i class="strip-logo sl-cursor" aria-hidden="true"></i></li>
+            <li class="strip-item" title="OpenCode" aria-label="OpenCode"><i class="strip-logo sl-opencode" aria-hidden="true"></i></li>
+            <li class="strip-item" title="Gemini CLI" aria-label="Gemini CLI"><i class="strip-logo sl-gemini" aria-hidden="true"></i></li>
+            <li class="strip-item" title="Qwen Code" aria-label="Qwen Code"><i class="strip-logo sl-qwen" aria-hidden="true"></i></li>
+            <li class="strip-item" title="Factory Droid" aria-label="Factory Droid"><i class="strip-logo sl-factory" aria-hidden="true"></i></li>
+            <li class="strip-item" title="Goose" aria-label="Goose"><i class="strip-logo sl-goose" aria-hidden="true"></i></li>
+            <li class="strip-item" title="Crush" aria-label="Crush"><i class="strip-logo sl-crush" aria-hidden="true"></i></li>
+            <li class="strip-item" title="GitHub Copilot CLI" aria-label="GitHub Copilot CLI"><i class="strip-logo sl-copilot" aria-hidden="true"></i></li>
+            <li class="strip-item" title="Cline CLI" aria-label="Cline CLI"><i class="strip-logo sl-cline" aria-hidden="true"></i></li>
+            <li class="strip-item" title="OpenHands" aria-label="OpenHands"><i class="strip-logo sl-openhands" aria-hidden="true"></i></li>
+          </ul>
+          <!-- duplicate for the seamless loop; hidden from assistive tech -->
+          <ul class="strip-group" aria-hidden="true">
+            <li class="strip-item"><i class="strip-logo sl-omp" aria-hidden="true"></i></li>
+            <li class="strip-item"><i class="strip-logo sl-claude" aria-hidden="true"></i></li>
+            <li class="strip-item"><i class="strip-logo sl-codex" aria-hidden="true"></i></li>
+            <li class="strip-item"><i class="strip-logo sl-antigravity" aria-hidden="true"></i></li>
+            <li class="strip-item"><i class="strip-logo sl-grok" aria-hidden="true"></i></li>
+            <li class="strip-item"><i class="strip-logo sl-cursor" aria-hidden="true"></i></li>
+            <li class="strip-item"><i class="strip-logo sl-opencode" aria-hidden="true"></i></li>
+            <li class="strip-item"><i class="strip-logo sl-gemini" aria-hidden="true"></i></li>
+            <li class="strip-item"><i class="strip-logo sl-qwen" aria-hidden="true"></i></li>
+            <li class="strip-item"><i class="strip-logo sl-factory" aria-hidden="true"></i></li>
+            <li class="strip-item"><i class="strip-logo sl-goose" aria-hidden="true"></i></li>
+            <li class="strip-item"><i class="strip-logo sl-crush" aria-hidden="true"></i></li>
+            <li class="strip-item"><i class="strip-logo sl-copilot" aria-hidden="true"></i></li>
+            <li class="strip-item"><i class="strip-logo sl-cline" aria-hidden="true"></i></li>
+            <li class="strip-item"><i class="strip-logo sl-openhands" aria-hidden="true"></i></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ how it works ============ -->
+  <section class="section" id="how">
+    <div class="wrap">
+      <span class="eyebrow">How it works</span>
+      <h2>Three steps.</h2>
+      <div class="steps">
+        <article class="step">
+          <span class="num">01</span>
+          <h3>Bind the orb to your work.</h3>
+          <p>Keep your preview, editor or agent on screen and bind the orb to it.</p>
+        </article>
+        <article class="step">
+          <span class="num">02</span>
+          <h3>Click and type.</h3>
+          <p>Type what should change into the field.</p>
+        </article>
+        <article class="step">
+          <span class="num">03</span>
+          <h3>Watch it land.</h3>
+          <p>Mono sends the ask to the right conversation and shows the agent's real state and reply.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ features ============ -->
+  <section class="section" id="features">
+    <div class="wrap">
+      <span class="eyebrow">Features</span>
+
+      <div class="fcols">
+        <!-- capsule + attachments + slash -->
+        <div class="frow">
+          <div class="fcopy">
+            <h3>Say it, attach it, send it.</h3>
+            <p>The capsule is the whole interface: one field. Type or dictate an ask; wrap attachments in <code>#ids</code> the agent reads first; slash commands and skills work anywhere in a sentence.</p>
+            <ul>
+              <li><strong>Screenshots, files, even screen recordings</strong> paste in as <code>#1</code> tokens — the agent gets a legend at the top of its ask.</li>
+            </ul>
+          </div>
+          <div class="fmedia" aria-hidden="true">
+            <div class="mock mock-stack mock-capsule">
+              <div class="ms-col">
+                <div class="name-tag">Mono</div>
+                <div class="mono-orb">
+                  <div class="eye e1"></div>
+                  <div class="eye e2"></div>
+                </div>
+                <div class="capsule cap-stack">
+                  <div class="cap-field">
+                    <span class="cap-text">redesign the pricing page with <span class="tok">#1</span> and <span class="tok">#2</span> /<span class="caret"></span></span>
+                    <span class="cap-gear" aria-hidden="true"></span>
+                  </div>
+                  <div class="cap-chips">
+                    <span class="att"><span class="att-thumb"></span><span class="att-ref">#1</span><span class="att-dim">640×360</span><span class="att-x">✕</span></span>
+                    <span class="att"><span class="att-thumb"></span><span class="att-ref">#2</span><span class="att-dim">1280×720</span><span class="att-x">✕</span></span>
+                  </div>
+                </div>
+                <div class="picker-box">
+                  <div class="pk-row on"><span class="pk-name">/undo</span><span class="pk-desc">undo the agent's last change</span></div>
+                  <div class="pk-row"><span class="pk-name">/cancel</span><span class="pk-desc">stop the running request</span></div>
+                  <div class="pk-row"><span class="pk-name">/clear</span><span class="pk-desc">clear the history</span></div>
+                  <div class="pk-row"><span class="pk-name">/session</span><span class="pk-desc">show the session and site mono is tied to</span></div>
+                  <div class="pk-row"><span class="pk-name">/help</span><span class="pk-desc">list commands and skills</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- real states -->
+        <div class="frow rev">
+          <div class="fcopy">
+            <h3>It tells you what's really happening.</h3>
+            <p>Mono mirrors the real session: the phase word comes from the transcript, not a guess.</p>
+            <ul>
+              <li><strong>Status words follow the work</strong> — Thinking… → Implementing… → Applying…</li>
+              <li>Errors explain themselves and put the ask back in the field so nothing is lost.</li>
+            </ul>
+          </div>
+          <div class="fmedia" aria-hidden="true">
+            <div class="mock mock-stack mock-states">
+              <div class="ms-col">
+                <div class="name-tag">Mono</div>
+                <div class="mono-orb working">
+                  <div class="eye e1"></div>
+                  <div class="eye e2"></div>
+                  <div class="ring">
+                    <i style="--r:0deg;--a:1"></i>
+                    <i style="--r:45deg;--a:.84"></i>
+                    <i style="--r:90deg;--a:.51"></i>
+                    <i style="--r:135deg;--a:.3"></i>
+                    <i style="--r:180deg;--a:.25"></i>
+                    <i style="--r:225deg;--a:.3"></i>
+                    <i style="--r:270deg;--a:.51"></i>
+                    <i style="--r:315deg;--a:.84"></i>
+                  </div>
+                </div>
+                <div class="chip live"><span class="shimmer">Applying…</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- harnesses -->
+        <div class="frow" id="harnesses">
+          <div class="fcopy">
+            <h3>One orb.<br>Every agent.</h3>
+            <p>The session picker lists your recent conversations across every harness on this machine — newest first — and a message resumes that exact conversation, headless when its pane isn't open.</p>
+          </div>
+          <div class="fmedia" aria-hidden="true">
+            <div class="mock mock-stack mock-picker">
+              <div class="ms-col">
+                <div class="name-tag">Mono</div>
+                <div class="mono-orb">
+                  <div class="eye e1"></div>
+                  <div class="eye e2"></div>
+                  <div class="ring">
+                    <i style="--r:0deg;--a:1"></i>
+                    <i style="--r:45deg;--a:.84"></i>
+                    <i style="--r:90deg;--a:.51"></i>
+                    <i style="--r:135deg;--a:.3"></i>
+                    <i style="--r:180deg;--a:.25"></i>
+                    <i style="--r:225deg;--a:.3"></i>
+                    <i style="--r:270deg;--a:.51"></i>
+                    <i style="--r:315deg;--a:.84"></i>
+                  </div>
+                </div>
+                <div class="capsule cap-stack">
+                  <span class="caret cap-caret"></span>
+                  <span class="cap-x" aria-hidden="true"><i></i><i></i></span>
+                </div>
+                <div class="mono-panel">
+                  <div class="mp-head"><span class="mp-title">MONOS</span><span class="mp-plus" aria-hidden="true"></span></div>
+                  <div class="mp-tile active picking">
+                    <span class="mp-dot"><i style="--c:#ffffff"></i></span>
+                    <span class="mp-name">Mono</span>
+                    <span class="mp-pill">new</span>
+                  </div>
+                  <div class="mp-pick">
+                    <div class="mp-row current"><span class="mp-t">new</span><span class="mp-h">omp</span><span class="mp-state"></span></div>
+                    <div class="mp-row live"><span class="mp-t">fix the login redirect loop</span><span class="mp-h">cla</span><span class="mp-state"></span></div>
+                    <div class="mp-row live"><span class="mp-t">summarize yesterday's standup</span><span class="mp-h">cod</span><span class="mp-state"></span></div>
+                    <div class="mp-row"><span class="mp-t">draft the launch post</span><span class="mp-h">gro</span><span class="mp-state"></span></div>
+                    <div class="mp-row"><span class="mp-t">refactor auth middleware</span><span class="mp-h">cur</span><span class="mp-state"></span></div>
+                    <div class="mp-row live"><span class="mp-t">translate the onboarding emails</span><span class="mp-h">gem</span><span class="mp-state"></span></div>
+                    <div class="mp-row"><span class="mp-t">launch post draft</span><span class="mp-h">ope</span><span class="mp-state"></span></div>
+                    <div class="mp-row"><span class="mp-t">fix checkout currency bug</span><span class="mp-h">cla</span><span class="mp-state"></span></div>
+                    <div class="mp-row live"><span class="mp-t">review the open pull requests</span><span class="mp-h">goo</span><span class="mp-state"></span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- queue + quick-send -->
+        <div class="frow rev">
+          <div class="fcopy">
+            <h3>Queue it. Or push it through.</h3>
+            <p>Send while the agent is still working and the ask waits in a stack under Mono instead of getting dropped. It flushes the moment the turn ends.</p>
+            <ul>
+              <li><strong>Tap a queued ask</strong> to take it back and edit; press <code>×</code> to drop it.</li>
+              <li><strong>Press Enter again</strong> on the empty field and Mono interrupts the current turn and sends the oldest queued ask now.</li>
+            </ul>
+          </div>
+          <div class="fmedia" aria-hidden="true">
+            <div class="mock mock-stack mock-queue">
+              <div class="ms-col">
+                <div class="name-tag">Mono</div>
+                <div class="mono-orb working">
+                  <div class="eye e1"></div>
+                  <div class="eye e2"></div>
+                  <div class="ring">
+                    <i style="--r:0deg;--a:1"></i>
+                    <i style="--r:45deg;--a:.84"></i>
+                    <i style="--r:90deg;--a:.51"></i>
+                    <i style="--r:135deg;--a:.3"></i>
+                    <i style="--r:180deg;--a:.25"></i>
+                    <i style="--r:225deg;--a:.3"></i>
+                    <i style="--r:270deg;--a:.51"></i>
+                    <i style="--r:315deg;--a:.84"></i>
+                  </div>
+                </div>
+                <div class="chip live"><span class="shimmer">Editing hero.css</span></div>
+                <div class="q-stack">
+                  <div class="q-row"><span class="q-t">and tighten the pricing card spacing</span><span class="q-x">✕</span></div>
+                  <div class="q-row"><span class="q-t">make the hero headline smaller</span><span class="q-x">✕</span></div>
+                </div>
+                <div class="capsule cap-stack">
+                  <span>also shorten the intro copy<span class="caret"></span></span>
+                  <span class="cap-gear" aria-hidden="true"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- many monos -->
+        <div class="frow">
+          <div class="fcopy">
+            <h3>Several Monos. One desktop.</h3>
+            <p>Spawn another Mono and give it its own colour, name and session.</p>
+            <ul>
+              <li><strong>Colours are the body</strong> — fourteen colours.</li>
+              <li>Click a name to rename it, drag to move it.</li>
+            </ul>
+          </div>
+          <div class="fmedia" aria-hidden="true">
+            <div class="mock mock-stack mock-monos">
+              <div class="orb-row">
+                <span class="orb-cell"><span class="mini-orb" style="--b:#ffffff;--e:#0a0a0a"><i></i><i></i></span><span class="name-tag">Mono</span></span>
+                <span class="orb-cell"><span class="mini-orb" style="--b:#0a0a0a;--e:#ffffff"><i></i><i></i></span><span class="name-tag">Duo</span></span>
+                <span class="orb-cell"><span class="mini-orb" style="--b:#4f63e0;--e:#ffffff"><i></i><i></i></span><span class="name-tag">Trio</span></span>
+                <span class="orb-cell"><span class="mini-orb" style="--b:#a84a48;--e:#ffffff"><i></i><i></i></span><span class="name-tag">Quad</span></span>
+                <span class="orb-cell"><span class="mini-orb" style="--b:#85cfaa;--e:#0a0a0a"><i></i><i></i></span><span class="name-tag">Pent</span></span>
+                <span class="orb-cell"><span class="mini-orb" style="--b:#f5c185;--e:#0a0a0a"><i></i><i></i></span><span class="name-tag">Hex</span></span>
+                <span class="orb-cell"><span class="mini-orb" style="--b:#b18cf5;--e:#0a0a0a"><i></i><i></i></span><span class="name-tag">Hept</span></span>
+                <span class="orb-cell"><span class="mini-orb" style="--b:#2f7f7c;--e:#ffffff"><i></i><i></i></span><span class="name-tag">Oct</span></span>
+                <span class="orb-cell"><span class="mini-orb" style="--b:#ee84a0;--e:#0a0a0a"><i></i><i></i></span><span class="name-tag">Non</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- small cards -->
+      <div class="cards-head">
+        <span class="eyebrow">Under the hood</span>
+        <h2>Small, sharp, and local.</h2>
+      </div>
+      <div class="cards">
+        <article class="fcard">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          <h3>Loopback only</h3>
+          <p>The backend binds to loopback and nothing else; sessions are read from each harness’s local store on disk. No uploads, no telemetry.</p>
+        </article>
+        <article class="fcard">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+          <h3>Light on the desktop</h3>
+          <p>One local backend on your machine; the overlay polls it adaptively as states change. It idles at ~2% of one core and ~21 MB RSS, measured on Linux.</p>
+        </article>
+        <article class="fcard">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.5 7.5v4.8h4.8"/></svg>
+          <h3>Undo, properly</h3>
+          <p>Snapshots before every turn. “Undo that” restores changed files and never overwrites newer edits.</p>
+        </article>
+        <article class="fcard">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l8 3.2v5.4c0 4.6-3.2 7.6-8 8.9-4.8-1.3-8-4.3-8-8.9V6.7l8-3.2z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/></svg>
+          <h3>Recovery built in</h3>
+          <p>Agent waiting for input, preview down, shell bridge quiet — Mono says which, and retries when it can.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FAQ ============ -->
+  <section class="section" id="faq">
+    <div class="wrap">
+      <span class="eyebrow">FAQ</span>
+      <h2>Frequently asked questions.</h2>
+      <div class="faq">
+        <details open>
+          <summary>What is Mono?</summary>
+          <div class="a"><p>Mono is a floating assistant for your desktop: a small circle with pill eyes that follows your cursor while you build. Click it and type what should change, and the coding agent already on that project makes the edit.</p></div>
+        </details>
+        <details>
+          <summary>Which coding tools does Mono work with?</summary>
+          <div class="a"><p>The session picker lists recent conversations across the major harnesses — see the strip above — newest first. Bind a Mono to any one, and a message resumes that exact conversation.</p></div>
+        </details>
+        <details>
+          <summary>Do I need the shell bridge?</summary>
+          <div class="a"><p>No. The standalone app talks to sessions directly; the bridge adds site routing, preview reload and undo.</p></div>
+        </details>
+        <details>
+          <summary>Does Mono send my screen anywhere?</summary>
+          <div class="a"><p>No — attachments go only to the agent conversation you chose; the backend binds to loopback and there is no telemetry.</p></div>
+        </details>
+        <details>
+          <summary>Is it open source?</summary>
+          <div class="a"><p>Yes — MIT licensed, and native on macOS, Windows and Linux.</p></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ install ============ -->
+  <section class="section" id="install">
+    <div class="wrap">
+      <span class="eyebrow">Get started</span>
+      <h2>Put Mono on your desktop.</h2>
+      <div class="install-block">
+        <div class="term">
+          <div class="term-head">
+            mono · install.
+            <button class="copy-btn" id="copyInstall" type="button">Copy</button>
+            <span class="sr-only" id="copyStatus" role="status" aria-live="polite"></span>
+          </div>
+          <div class="term-body" id="installCmds">
+            <div class="line"><span class="p">$ </span><span class="cmd">curl -fsSL https://monooverlay.vercel.app/install.sh <span class="nw">| sh</span></span><span class="c"><span class="cs">  </span># downloads Mono; orb shows up at the end</span></div>
+          </div>
+        </div>
+        <div class="install-text">
+          <p>One command: nothing overwrites an existing config, and the orb
+          shows up when it finishes. Open a new terminal afterwards for the
+          <code>mono</code> command (the installer puts it on PATH).</p>
+          <ul>
+            <li>The command above works as-is on macOS: it runs
+              <code>./install.sh</code>, which delegates to the desktop
+              installer. Windows has no POSIX shell for the one-liner:
+              install Python 3.11+, clone the repo, then run
+              <code>python desktop\install_desktop.py</code> from it.</li>
+            <li>The desktop install ends by launching Mono — the orb is on
+              your screen when <code>./install.sh</code> finishes.</li>
+            <li>Linux shell: restart it once to load Mono.</li>
+            <li>Requirements: Python 3.11+ on macOS, Windows or Linux. On
+              macOS an older system Python triggers a private CPython
+              download (user-local, nothing system-wide).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-bottom">
+    <a class="foot-brand" href="#top" aria-label="Mono home">
+      <svg class="brand-orb" viewBox="0 0 46 46" aria-hidden="true">
+        <circle cx="23" cy="23" r="22" fill="#0a0a0a" stroke="rgba(255,255,255,0.28)"/>
+        <rect x="14" y="13.5" width="6" height="11" rx="3" fill="#fff"/>
+        <rect x="26" y="13.5" width="6" height="11" rx="3" fill="#fff"/>
+      </svg>
+      <span class="foot-name"><b>Mono</b></span>
+    </a>
+    <span class="foot-copy">© 2026 Mono · <a href="https://github.com/VinoSiix/mono">Open source under the MIT License</a> · <a href="https://github.com/VinoSiix/mono/tags">v1.0.0</a></span>
+    <span class="foot-made">
+      <svg viewBox="0 0 46 46" aria-hidden="true">
+        <circle cx="23" cy="23" r="22" fill="#0a0a0a" stroke="rgba(255,255,255,0.28)"/>
+        <rect x="14" y="13.5" width="6" height="11" rx="3" fill="#fff"/>
+        <rect x="26" y="13.5" width="6" height="11" rx="3" fill="#fff"/>
+      </svg>
+      Made with Mono
+    </span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- harness strip: constant 110 px/s loop ---------- */
+  /* LogoLoop's speed is in px/s, so the duration comes from the measured
+     group width instead of a guessed constant: one group-width travelled
+     per cycle, the -50% keyframe moves exactly that far because the
+     group's own side padding makes both halves equal. */
+  const stripTrack = $("stripTrack");
+  const stripGroup = $("stripGroup");
+  if (stripTrack && stripGroup) {
+    const syncStripSpeed = () => {
+      const w = stripGroup.getBoundingClientRect().width;
+      if (w > 0) stripTrack.style.animationDuration = (w / 110).toFixed(3) + "s";
+    };
+    syncStripSpeed();
+    addEventListener("resize", syncStripSpeed, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncStripSpeed);
+  }
+
+  /* ---------- orb eyes: MonoCore idleEye + buildEyes ---------- */
+  /* Ported from MonoCore.qml in the real orb's own 46 px units (S maps
+     them onto this 64 px one). Idle (eyes 0/1): oxFor/oyFor pull the glance
+     toward the pointer, 0..12 px over 140 px; the pair slides 0.35 across,
+     0.5 up and 0.9 down; it leans up to -10deg away from the glance and
+     mirrors that lean once the glance drops below the horizon
+     (smoothstepped over 6 px); pill centres clamp to a 15 px radius; the
+     gaze eases 0.18 per 16 ms tick and snaps to rest under 0.1 px, which
+     puts the loop back to sleep like the real timer. Working: buildEyes
+     blends all eight eyes from that idle pose onto a 12 px ring by
+     thinkMix, which glides at 0.08 per 16 ms tick both ways — the pair
+     slides out onto the ring while eyes 2-7 scale up from 0 on the pair's
+     spots, and leaving working condenses the ring back into the pair.
+     spinT advances 0.006 per 16 ms tick (2.67 s per turn) whenever
+     thinkMix > 0.001, so the ring keeps turning through both morphs, and
+     each eye's opacity is the real travelling wave
+     0.25 + 0.75*(0.5 + 0.5*cos(2π(i/8 - spinT)))^1.6 — the bright lobe
+     moves at twice the ring's angular speed (real 250 ms captures
+     workf-after-02..07: peak 175 → 255 → 0 → 85 → 165 deg).
+     The gaze target is MonoCore's oxFor/oyFor of the live pointer (25 Hz
+     cursor read on the desktop): in the demo the pointer on screen is the
+     Adwaita cursor below, so while it is visible its left_ptr hotspot
+     (+3/+1 inside the 24 px bitmap) feeds the same target — the eyes
+     glance toward it as it walks in and settle back onto it as it lands
+     on the orb (real grabs mono-public/shots/cur-*.png, gaze6-*.png).
+     A visitor moving their real mouse wins for 1.2 s. The gaze revives on
+     pointer MOTION only: MonoCore starts with cursorX/Y at the screen
+     centre (idle eyes at rest) and cursor-reader.c emits "x, y" only
+     when the pointer actually changed, so the browser's hover-sync
+     pointermove at the same coordinates after load leaves the orb at
+     rest instead of glancing at the top-left corner. */
+  const orb = $("heroOrb");
+  const shimmers = [...document.querySelectorAll(".shimmer")];
+  if (!reduced && (orb || shimmers.length)) {
+    /* MonoCore drives the eyes, the working ring and SweepText off ONE
+       gazeTimer (1584–1655): 16 ms while the pointer is active (gazeIdle
+       puts it to sleep 800 ms after the last cursor move), 32 ms while
+       only the working ring / morph is running — "half the frames and the
+       same angular speed" — and workText.step(dt) rides that same tick
+       ("kept the whole layer surface re-rendering at 60 fps even when the
+       ring ran at 30 fps", 3918–3924). The landing ran the orb and the
+       sweep as two separate 32 ms chains (62.5 callbacks/s while the hero
+       chip works); this is that single chain. Every lerp is tuned per
+       16 ms tick, so k = dt/16 advances two steps on a 32 ms tick
+       (MonoCore's 0.3276 / 0.1536 / 0.012 at k = 2 = 1 − 0.82²,
+       1 − 0.92², 0.006 × 2). */
+    const TICK_FAST_MS = 16, TICK_SLOW_MS = 32, ACTIVE_MS = 800;
+    let tickTimer = 0, tickLast = 0, orbBusy = false;
+
+    /* orb: MonoCore idleEye + buildEyes (port notes above) */
+    let orbStep = null, orbMayRun = () => false, orbFast = () => false, orbRevive = () => {};
+    if (orb) {
+      const eyes = [...orb.querySelectorAll(".eye")];
+      const demoPtr = $("demoCursor");
+      const S = orb.getBoundingClientRect().width / 46 || 64 / 46;
+      const MAXR = 15 * S, RING = 12 * S;
+      let gx = 0, gy = 0, tx = 0, ty = 0, spinT = 0, mix = 0;
+      /* idle blink (MonoCore buildEyes cadence): a 150 ms lid every 2.6-5 s
+         so the hero orb breathes on a still page; folded into draw()'s scale
+         only while the idle pair is out (mix 0), never mid ring-morph */
+      let blinkS = 1, blinkT0 = -1, nextBlink = 1800;
+      let pointerAt = -1e9, pokeAt = -1e9, orbRect = null;
+      let lastPX = null, lastPY = null;
+      // the orb and the demo pointer are both children of .stage-body, so
+      // the offset the gaze needs only moves when the stage is resized:
+      // read the orb once per revive instead of every frame
+      const orbBox = () => orbRect || (orbRect = orb.getBoundingClientRect());
+      addEventListener("resize", () => { orbRect = null; }, { passive: true });
+      orbRevive = () => { orbRect = null; };
+      const demoFollowing = () => !!demoPtr
+        && (demoPtr.classList.contains("visible") || demoPtr.classList.contains("at-orb"));
+      const draw = () => {
+        const mag = Math.hypot(gx, gy);
+        const t = Math.min(1, mag / (12 * S));
+        const gAng = Math.atan2(gy, gx);
+        let w = gy <= 0 ? 0 : gy / (6 * S);
+        if (w > 1) w = 1;
+        w = w * w * (3 - 2 * w);
+        const lean = -t * 10 * Math.cos(gAng) * (1 - 2 * w);
+        const spinRad = spinT * Math.PI * 2;
+        for (let i = 0; i < eyes.length; i++) {
+          // idle pose (idleEye i): pill centres ±6 across, 4 above centre
+          const bx = (i % 2 ? 6 : -6) * S, by = -4 * S;
+          let px = bx + gx * 0.35;
+          let py = by + gy * (gy < 0 ? 0.5 : 0.9);
+          const d = Math.hypot(px, py) || 1;
+          if (d > MAXR) { px = px / d * MAXR; py = py / d * MAXR; }
+          // ring pose + the travelling opacity wave
+          const ang = (i / 8) * Math.PI * 2 + spinRad;
+          const rx = Math.cos(ang) * RING, ry = Math.sin(ang) * RING;
+          const rr = ang * 180 / Math.PI + 90;
+          let phase = (i / 8 - spinT) % 1;
+          if (phase < 0) phase += 1;
+          const wave = Math.pow(0.5 + 0.5 * Math.cos(phase * Math.PI * 2), 1.6);
+          // eyes 0/1 start as the pair (scale 1, opacity 1, leaning); 2-7
+          // start collapsed on the pair's spots at zero scale
+          const io = i < 2 ? 1 : 0, ir = i < 2 ? lean : 0, is = i < 2 ? 1 : 0;
+          const x = px + (rx - px) * mix;
+          const y = py + (ry - py) * mix;
+          const r = ir + (rr - ir) * mix;
+          const sc = is + (1 - is) * mix;
+          const o = io + (0.25 + 0.75 * wave - io) * mix;
+          const scB = sc * (1 - (1 - blinkS) * (1 - mix));
+          eyes[i].style.transform =
+            "translate(" + x.toFixed(2) + "px," + y.toFixed(2) + "px) rotate(" + r.toFixed(2) + "deg) scale(" + scB.toFixed(3) + ")";
+          eyes[i].style.opacity = o.toFixed(3);
+        }
+      };
+      // one gazeTimer tick on the orb side; returns false once it is asleep
+      orbStep = (now, dt) => {
+        if (blinkT0 < 0 && now >= nextBlink) blinkT0 = now;
+        if (blinkT0 >= 0) {
+          const bp = (now - blinkT0) / 150;
+          if (bp >= 1) { blinkT0 = -1; nextBlink = now + 2600 + Math.random() * 2400; blinkS = 1; }
+          else blinkS = 1 - 0.92 * Math.sin(bp * Math.PI);
+        }
+        const k = dt / 16;
+        const a = 1 - Math.pow(0.82, k);           // MonoCore's 0.18 per 16 ms
+        // gaze target: the demo's own pointer while it is on screen (the
+        // visitor's mouse takes over for 1.2 s after it moves)
+        let ox = tx, oy = ty, following = false;
+        if (demoPtr && now - pointerAt > 1200) {
+          following = demoFollowing();
+          if (following) {
+            const cr = demoPtr.getBoundingClientRect();
+            const r = orbBox();
+            ox = cr.left + 3 - r.left - r.width / 2;     // left_ptr hotspot
+            oy = cr.top + 1 - r.top - r.height / 2;
+            const d = Math.hypot(ox, oy) || 1;
+            const g = Math.min(1, d / (140 * S));
+            ox = ox / d * 12 * S * g;
+            oy = oy / d * 12 * S * g;
+          }
+        }
+        gx += (ox - gx) * a;
+        gy += (oy - gy) * a;
+        const rest = (ox - gx) ** 2 + (oy - gy) ** 2 < 0.01;
+        if (rest) { gx = ox; gy = oy; }
+        const working = orb.classList.contains("working");
+        mix += ((working ? 1 : 0) - mix) * (1 - Math.pow(0.92, k));    // 0.08 / 16 ms
+        const settled = !working && mix < 0.0005;
+        if (settled) mix = 0;
+        if (mix > 0.001) spinT = (spinT + 0.006 * k) % 1;              // 2.67 s / turn
+        draw();
+        return !(rest && settled && !following);    // asleep, like gazeTimer
+      };
+      // MonoCore gazeFast: the pointer is active (gazeIdle's 800 ms window
+      // after a move) or the demo's own pointer is walking on screen
+      orbFast = () => performance.now() - pokeAt < ACTIVE_MS || demoFollowing();
+      // gazeTimer's running condition (1588–1591) + any remaining travel
+      orbMayRun = () => orb.classList.contains("working") || mix > 0.0005
+        || orbFast() || Math.abs(tx - gx) > 0.05 || Math.abs(ty - gy) > 0.05;
+      addEventListener("pointermove", (e) => {
+        const moved = lastPX !== null && (e.clientX !== lastPX || e.clientY !== lastPY);
+        lastPX = e.clientX; lastPY = e.clientY;
+        if (!moved) return;
+        const r = orbBox();
+        const dx = e.clientX - r.left - r.width / 2;
+        const dy = e.clientY - r.top - r.height / 2;
+        const d = Math.hypot(dx, dy) || 1;
+        const k = Math.min(1, d / (140 * S));
+        tx = dx / d * 12 * S * k;
+        ty = dy / d * 12 * S * k;
+        pointerAt = pokeAt = performance.now();
+        revive();
+      }, { passive: true });
+      document.addEventListener("pointerleave", () => { tx = 0; ty = 0; pokeAt = performance.now(); revive(); });
+      // the demo toggles .working on the orb and .visible/.at-orb on its
+      // pointer; revive the chain on either change
+      const reviveOn = new MutationObserver(revive);
+      reviveOn.observe(orb, { attributes: true, attributeFilter: ["class"] });
+      if (demoPtr) reviveOn.observe(demoPtr, { attributes: true, attributeFilter: ["class"] });
+    }
+
+    /* status shimmer: MonoCore SweepText (3911–3957) */
+    /* One pass every 1800 ms, identical to the real sweepP: the stops are
+       rgba(255,255,255,0.5) at clamp(p−.3), #fff at clamp(p), 0.5 at
+       clamp(p+.3), stepping 1.8 per 1800 ms from −0.4 and wrapping at 1.4.
+       sweepP resets to −0.4 when sweep turns on — for the hero chip that is
+       every time the demo unhides #heroStatus (the real workChip.visible
+       drives SweepText.sweep). The sweep only runs while a shimmer is on
+       screen (the mocks are below the fold and the hero chip is hidden
+       between work phases), advancing by the shared tick's dt
+       (SweepText.step(dt), one glide per 1800 ms). */
+    let sweepStep = null, sweepOn = () => false;
+    if (shimmers.length) {
+      document.documentElement.classList.add("sweep");
+      const rootStyle = document.documentElement.style;
+      let p = -0.4;
+      const shown = new Set();
+      const pct = (v) => (Math.max(0, Math.min(1, v)) * 100).toFixed(2) + "%";
+      const paint = () => {
+        rootStyle.setProperty("--sweep-a", pct(p - 0.3));
+        rootStyle.setProperty("--sweep-b", pct(p));
+        rootStyle.setProperty("--sweep-c", pct(p + 0.3));
+      };
+      sweepStep = (ms) => {
+        p = -0.4 + ((p + 0.4 + 1.8 * ms / 1800) % 1.8);
+        paint();
+      };
+      sweepOn = () => shown.size > 0 && !document.hidden;
+      const io = new IntersectionObserver((entries) => {
+        for (const en of entries) {
+          if (en.isIntersecting) {
+            if (en.target.id === "heroStatusWord") { p = -0.4; paint(); }
+            shown.add(en.target);
+          } else shown.delete(en.target);
+        }
+        revive();
+      }, { threshold: 0 });
+      for (const el of shimmers) io.observe(el);
+      document.addEventListener("visibilitychange", revive);
+    }
+
+    /* the one chain: orb step + sweep step per tick; sleeps when neither
+       the orb nor a visible shimmer needs it */
+    const tick = () => {
+      tickTimer = 0;
+      const now = performance.now();
+      const elapsed = now - tickLast;
+      tickLast = now;
+      const dt = Math.min(64, elapsed) || 16;
+      if (orbStep && (orbBusy || orbMayRun())) orbBusy = orbStep(now, dt);
+      if (sweepStep && sweepOn()) sweepStep(dt);   // workText.step(dt)
+      if (orbBusy || (sweepStep && sweepOn())) {
+        tickTimer = setTimeout(tick, orbFast() ? TICK_FAST_MS : TICK_SLOW_MS);
+      }
+    };
+    function revive() {
+      if (tickTimer) return;
+      if (!(orbStep && orbMayRun()) && !(sweepStep && sweepOn())) return;
+      orbRevive();
+      tickLast = performance.now();
+      tickTimer = setTimeout(tick, orbFast() ? TICK_FAST_MS : TICK_SLOW_MS);
+    }
+  }
+
+  /* ---------- hero demo loop ---------- */
+  const stage = $("stage");
+  const capsule = $("heroCapsule");
+  const typed = $("heroTyped");
+  const heroCaret = capsule ? capsule.querySelector(".caret") : null;
+  const status = $("heroStatus");
+  const statusWord = $("heroStatusWord");
+  const reply = $("heroReply");
+  const replyText = $("heroReplyText");
+  const replyAnchor = $("heroReplyAnchor");
+  const replyCaret = $("heroReplyCaret");
+  const title = $("pvTitle");
+  const cursor = $("demoCursor");
+  let replyHover = false;
+  let replyDismissed = false;
+  if (reply) {
+    reply.addEventListener("pointerenter", () => { replyHover = true; });
+    reply.addEventListener("pointerleave", () => { replyHover = false; });
+    // MonoCore replyMouse.onClicked: replyShown = "" — tapping the answer
+    // bubble dismisses it at once, mid-reveal or during its hold
+    reply.addEventListener("click", () => { replyDismissed = true; });
+  }
+  /* Resolve on the first of `events` on the answer bubble, or after `ms`
+     (0 = wait for the event alone). MonoCore runs the reveal, the hold,
+     the hover pause and the click dismissal off real timers (revealTimer
+     28, replyHide 1571, bubbleHide 340) and the replyMouse signals
+     (3113–3123), so wiring the same events here lands each transition on
+     the frame it happens instead of on the next poll tick. */
+  function replyEvent(events, ms) {
+    return new Promise((resolve) => {
+      const bound = [];
+      let timer = 0;
+      const finish = (what) => {
+        clearTimeout(timer);
+        for (const [ev, fn] of bound) reply.removeEventListener(ev, fn);
+        resolve(what);
+      };
+      for (const ev of events) {
+        const fn = () => finish(ev);
+        bound.push([ev, fn]);
+        reply.addEventListener(ev, fn);
+      }
+      if (ms > 0) timer = setTimeout(() => finish("timeout"), ms);
+    });
+  }
+
+  let stageVisible = true;
+  if (stage && "IntersectionObserver" in window) {
+    new IntersectionObserver((entries) => {
+      for (const en of entries) stageVisible = en.isIntersecting;
+    }, { threshold: 0.08 }).observe(stage);
+  }
+
+  /* Scripted-cycle waits run on real timers; demoWait resolves false once a
+     newer cycle bumps the generation, so stale waits never fire late. */
+  let demoGen = 0;
+  const demoStops = new Set();
+  function demoWait(ms, gen) {
+    return new Promise((resolve) => {
+      if (gen !== demoGen) { resolve(false); return; }
+      const stop = () => { clearTimeout(timer); demoStops.delete(stop); resolve(false); };
+      const timer = setTimeout(() => { demoStops.delete(stop); resolve(true); }, ms);
+      demoStops.add(stop);
+    });
+  }
+  /* the loop's "reset to idle" at each cycle start: the orb returns to its
+     pair of eyes, the work chip/reply clear and the preview heading drops back */
+  function resetScene() {
+    typed.textContent = "";
+    capsule.classList.remove("open");
+    orb.classList.remove("working");
+    status.hidden = true;
+    reply.hidden = true;
+    reply.classList.remove("show");
+    replyCaret.hidden = true;
+    reply.style.width = "";
+    reply.style.height = "";
+    replyHover = false;
+    replyDismissed = false;
+    title.classList.remove("big");
+    if (cursor) cursor.classList.remove("visible", "at-orb");
+  }
+
+  async function typeInto(el, text, speed, gen) {
+    el.textContent = "";
+    for (let i = 0; i < text.length; i++) {
+      el.textContent += text[i];
+      if (!(await demoWait(speed, gen))) return false;
+    }
+    return true;
+  }
+
+  /* MonoCore replyBubble reveal (revealTimer 3090, revealCaret 3070): two
+     glyphs per 28 ms tick, three idle ticks after a full stop and one after
+     a comma or colon; the 2 px ink caret rides the end of the revealed
+     text and vanishes with the last glyph. */
+  function placeReplyCaret() {
+    const a = replyAnchor.getBoundingClientRect();
+    const b = reply.getBoundingClientRect();
+    // absolute offsets start at the padding box; the bubble has a 1 px border
+    replyCaret.style.left = (a.left - b.left - 1) + "px";
+    replyCaret.style.top = (a.bottom - b.top - 1) + "px";
+  }
+  /* MonoCore replyText is maximumLineCount 4 + elide ElideRight (3048-3060);
+     computeRevealTarget (267-307) reveals only the longest word prefix whose
+     greedy wrap stays inside 4 lines at the bubble's widest text column
+     (min(360, screenW - 16) - 16 at 1x) and appends "…" for the hidden tail
+     (real grab mono-public/shots/reply-after-03.png: 360×76, 4 lines,
+     "sentences…"). Word widths are cached per word like revealWordW. */
+  const replyMeter = document.createElement("canvas").getContext("2d");
+  const replyWordW = new Map();
+  const REPLY_MAX_LINES = 4;
+  function replyMeterFont() {
+    const cs = getComputedStyle(replyText);
+    return cs.fontStyle + " " + cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+  }
+  function replyColumnW() {
+    const cs = getComputedStyle(reply);
+    const avail = reply.parentElement.clientWidth
+      - parseFloat(cs.marginLeft) - parseFloat(cs.marginRight);
+    const cap = parseFloat(cs.maxWidth);
+    const boxW = Math.min(Number.isFinite(cap) ? cap : avail, avail);
+    return boxW - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+      - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+  }
+  function replyRevealTarget(s) {
+    if (!s.length) return 0;
+    const W = replyColumnW();
+    replyMeter.font = replyMeterFont();
+    const wordW = (w) => {
+      let v = replyWordW.get(w);
+      if (v === undefined) { v = replyMeter.measureText(w).width; replyWordW.set(w, v); }
+      return v;
+    };
+    const spaceW = wordW(" ");
+    const words = s.split(" ");
+    let lineW = 0, line = 0, pos = 0, cap = s.length;
+    for (let i = 0; i < words.length; i++) {
+      const w = wordW(words[i]);
+      const add = i === 0 ? w : w + spaceW;
+      if (lineW + add > W && i !== 0) { line++; lineW = w; } else lineW += add;
+      if (line >= REPLY_MAX_LINES) { cap = i > 0 ? pos - 1 : 0; break; }
+      pos += words[i].length + 1;
+    }
+    if (cap < s.length) {
+      // the "…" rides the last kept word; if it would open a 5th line, drop
+      // another word (QML elides whatever overflows the 4th line instead)
+      const ell = wordW("…");
+      for (;;) {
+        const kept = s.slice(0, cap).split(" ");
+        let lw = 0, ln = 0;
+        for (let i = 0; i < kept.length; i++) {
+          const w = wordW(kept[i]) + (i === kept.length - 1 ? ell : 0);
+          const add = i === 0 ? w : w + spaceW;
+          if (lw + add > W && i !== 0) { ln++; lw = w; } else lw += add;
+        }
+        if (ln < REPLY_MAX_LINES || cap <= 0) break;
+        const cut = s.lastIndexOf(" ", cap - 1);
+        cap = cut > 0 ? cut : 0;
+      }
+    }
+    return cap;
+  }
+  async function revealReply(text) {
+    replyCaret.hidden = false;
+    replyText.textContent = "";
+    placeReplyCaret();
+    const target = replyRevealTarget(text);
+    let i = 0, pause = 0;
+    while (i < target && !replyDismissed) {
+      // one 28 ms revealTimer tick, woken at once by a click (replyShown = "")
+      await replyEvent(["click"], 28);
+      if (replyDismissed) break;
+      if (pause > 0) { pause--; continue; }
+      const seg = text.slice(i, Math.min(target, i + 2));
+      i += seg.length;
+      replyText.textContent = text.slice(0, i);
+      placeReplyCaret();
+      if (/[.!]/.test(seg)) pause = 3;
+      else if (/[,;]/.test(seg)) pause = 1;
+    }
+    if (replyDismissed) { replyCaret.hidden = true; return; }
+    if (text.length > target) replyText.textContent = text.slice(0, target) + "…";
+    replyCaret.hidden = true;
+  }
+
+  /* MonoCore replyBubble hide path (onReplyShownChanged → bubbleHide 340,
+     noteBubbleSize 220–224): the moment the reply is cleared — by the hold
+     timer or by a click — replyText empties at once (text = replyShown =
+     "") and the box keeps its last shown width/height (bubbleHoldW/H:
+     "without this the box collapses to a pill in one frame and the fade
+     reads as a pop"), while opacity fades 1 → 0 over 300 ms OutCubic
+     (the .show opacity transition) and bubbleHide sets bubbleAlive false
+     340 ms later. */
+  async function hideReply() {
+    const b = reply.getBoundingClientRect();
+    reply.style.width = b.width + "px";
+    reply.style.height = b.height + "px";
+    replyText.textContent = "";
+    replyCaret.hidden = true;
+    reply.classList.remove("show");
+    await sleep(340);
+    reply.hidden = true;
+    reply.style.width = "";
+    reply.style.height = "";
+  }
+
+  /* MonoCore answer hold: replyHide (1571) runs the interval set by the
+     status poll (1736–1740) — 4 s base + 0.25 s per second of agent time,
+     clamped 4–20 s — counted from the end of the typewriter reveal
+     (revealDone 315); replyMouse (3120–3126) stops the timer while the
+     pointer rests on the bubble and restarts the full interval on leave.
+     The demo's three work phases are its agent time: 3.25 s → 4812.5 ms
+     (the old fixed 2.6 s was shorter than Mono's 4 s floor). */
+  const WORK_PHASES = [["Thinking…", 1100], ["Implementing…", 1200], ["Applying…", 950]];
+  const AGENT_MS = WORK_PHASES.reduce((sum, [, ms]) => sum + ms, 0);
+  const REPLY_HOLD_MS = Math.min(20000, Math.max(4000, 4000 + (AGENT_MS / 1000) * 250));
+
+  /* one full ask: type, orb works, change lands, reply holds and hides */
+  async function runAsk(gen, ask, apply, replyText) {
+    if (!(await typeInto(typed, ask, 30, gen))) return false;
+    if (heroCaret) heroCaret.classList.remove("lit");
+    if (!(await demoWait(750, gen))) return false;
+    // send: capsule folds, orb goes to work
+    capsule.classList.remove("open");
+    if (!(await demoWait(240, gen))) return false;
+    orb.classList.add("working");
+    status.hidden = false;
+    for (const [word, ms] of WORK_PHASES) {
+      statusWord.textContent = word;
+      if (!(await demoWait(ms, gen))) return false;
+    }
+    status.hidden = true;
+    orb.classList.remove("working");
+    // the change lands: reply types out, preview heading applies
+    reply.hidden = false;
+    if (!(await demoWait(30, gen))) return false;
+    reply.classList.add("show");
+    apply();
+    await revealReply(replyText);
+    if (gen !== demoGen) return false;
+    while (!replyDismissed) {
+      if (replyHover) {
+        const hoverEv = await replyEvent(["pointerleave", "click"], 0);
+        continue;
+      }
+      const ev = await replyEvent(["pointerenter", "click"], REPLY_HOLD_MS);
+      if (ev === "timeout") break;
+    }
+    if (gen !== demoGen) return false;
+    await hideReply();
+    return true;
+  }
+
+  /* pointer lands on the orb and clicks; the capsule opens small and grows */
+  async function openBeat(gen) {
+    typed.textContent = "";
+    if (cursor) {
+      cursor.classList.add("visible");
+      if (!(await demoWait(120, gen))) return false;
+      cursor.classList.add("at-orb");
+      if (!(await demoWait(860, gen))) return false;
+      if (!(await demoWait(180, gen))) return false;
+      cursor.classList.remove("visible");
+      if (!(await demoWait(320, gen))) return false;
+      cursor.classList.remove("at-orb");
+    }
+    capsule.classList.add("open");
+    if (heroCaret) heroCaret.classList.add("lit");
+    if (!(await demoWait(520, gen))) return false;
+    return true;
+  }
+
+  async function demo() {
+    if (!stage) return;
+    if (reduced) {
+      // static final state: reply visible, preview already changed
+      if (cursor) cursor.classList.remove("visible", "at-orb");
+      title.classList.add("big");
+      reply.hidden = false;
+      reply.classList.add("show");
+      replyText.textContent = "Done — hero heading is 64px.";
+      capsule.classList.remove("open");
+      return;
+    }
+    cycle: for (;;) {
+      if (!stageVisible) { await sleep(400); continue; }
+      const gen = ++demoGen;
+
+      // reset to idle
+      resetScene();
+      if (!(await demoWait(900, gen))) continue cycle;
+
+      // pointer lands on the orb and clicks; the capsule opens small and
+      // grows, focused with the caret lit (520 ms open beat inside)
+      if (!(await openBeat(gen))) continue cycle;
+      if (!(await runAsk(gen, "make the hero heading bigger", () => title.classList.add("big"), "Done — hero heading is 64px."))) continue cycle;
+      if (!(await demoWait(500, gen))) continue cycle;
+
+      // second ask of the cycle: identical beats, pointer included
+      if (!(await openBeat(gen))) continue cycle;
+      if (!(await runAsk(gen, "now make it smaller", () => title.classList.remove("big"), "Done — hero heading is back to normal."))) continue cycle;
+      if (!(await demoWait(500, gen))) continue cycle;
+      continue cycle;
+    }
+  }
+  demo();
+
+  /* ---------- copy install commands ---------- */
+  const copyBtn = $("copyInstall");
+  const copyStatus = $("copyStatus");
+  if (copyBtn) {
+    const cmds = [
+      "curl -fsSL https://monooverlay.vercel.app/install.sh | sh",
+    ].join("\n");
+    copyBtn.addEventListener("click", async () => {
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(cmds);
+        ok = true;
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = cmds; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { ok = document.execCommand("copy"); } catch (e2) {}
+        ta.remove();
+      }
+      copyBtn.textContent = ok ? "Copied" : "Select & copy";
+      // announce the result for screen readers (role="status") and clear it
+      // with the label so the next click announces again
+      if (copyStatus) {
+        copyStatus.textContent = ok
+          ? "Install commands copied to the clipboard."
+          : "Could not copy — select the commands to copy them.";
+      }
+      setTimeout(() => {
+        copyBtn.textContent = "Copy";
+        if (copyStatus) copyStatus.textContent = "";
+      }, 1600);
+    });
+  }
+
+  /* ---------- faq accordion glide ---------- */
+  /* native <details> snaps open and shut while the rest of the page glides,
+     so the height + fade are driven by WAAPI and the open flag flips at the
+     end of the close run; reduced motion keeps the native snap */
+  const faqEase = "cubic-bezier(0.2, 0.7, 0.2, 1)";
+  document.querySelectorAll(".faq details").forEach((d) => {
+    const sum = d.querySelector("summary");
+    const ans = d.querySelector(".a");
+    let busy = false;
+    sum.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      if (busy) return;
+      if (reduced) { d.open = !d.open; return; }
+      busy = true;
+      const settle = () => { busy = false; };
+      if (d.open) {
+        const h = ans.getBoundingClientRect().height;
+        const anim = ans.animate(
+          [{ height: h + "px", opacity: 1 }, { height: "0px", opacity: 0 }],
+          { duration: 240, easing: "ease-in", fill: "forwards" });
+        ans.classList.add("cut");
+        anim.onfinish = () => { d.open = false; ans.classList.remove("cut"); anim.cancel(); settle(); };
+      } else {
+        d.open = true;
+        const h = ans.getBoundingClientRect().height;
+        ans.classList.add("cut");
+        const anim = ans.animate(
+          [{ height: "0px", opacity: 0 }, { height: h + "px", opacity: 1 }],
+          { duration: 320, easing: faqEase, fill: "forwards" });
+        anim.onfinish = () => { ans.classList.remove("cut"); anim.cancel(); settle(); };
+      }
+    });
+  });
+
+  /* ---------- page-edge mosaic rails ---------- */
+  {
+    const cv = document.getElementById("edgeMosaic");
+    if (cv) {
+      const ctx = cv.getContext("2d");
+      const PAL = ["#4f63e0", "#b18cf5", "#ee84a0", "#f5c185", "#85cfaa"];
+      const hash = (x, y) => {   // imul + unsigned shifts: signed arithmetic skewed low
+        let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0;
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        h ^= h >>> 16;
+        return (h >>> 0) / 4294967295;
+      };
+      const draw = () => {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const W = cv.clientWidth;
+        const H = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+        if (!W || !H) return;
+        cv.style.height = H + "px";
+        cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        if (W < 640) return;   // phones: no side rails at all, copy stays clear
+        const pitch = 14, sq = 11;   // one square size at every aspect ratio
+        // aspect ratio decides how many squares reach inward; the wrap margin caps it
+        const pad = Math.min(48, Math.max(20, W * 0.05));
+        const margin = (W - Math.min(1120, W - 2 * pad)) / 2;
+        const k = W / (window.innerHeight || 900);
+        const colsBase = 9;
+        // empty spots may reach past the margin; text rows stay guarded per-row
+        const rail = Math.max(pitch, Math.min(150, Math.max(colsBase * pitch, Math.floor(margin * 0.85))));
+        const rows = Math.ceil(H / pitch), cols = Math.ceil(rail / pitch);
+        // the footer band stays clean: no squares inside it
+        const footEl = document.querySelector("footer");
+        const lastRow = footEl ? Math.floor((footEl.getBoundingClientRect().top + scrollY - 8) / pitch) : rows - 1;
+        // rows where text sits near an edge stay shallow there, per side
+        const rowL = new Array(rows).fill(cols);
+        const rowR = new Array(rows).fill(cols);
+        const maxRR = new Array(rows).fill(-1);
+        const minLL = new Array(rows).fill(Infinity);
+        // opaque boxes hide the rail anyway: text inside them needs no cap
+        const paintedBoxes = [];
+        for (const el of document.querySelectorAll("main *")) {
+          const bg = getComputedStyle(el).backgroundColor;
+          if (bg !== "transparent" && bg !== "rgba(0, 0, 0, 0)") paintedBoxes.push(el);
+        }
+        for (const el of document.querySelectorAll("main *")) {
+          if (el.closest(".strip")) continue;   // marquee logos are graphics, not content
+          // only text leaves cap a row; boxes (cards, mock) are opaque, rails go behind them
+          if (!/^(P|SPAN|A|H1|H2|H3|H4|CODE|BUTTON|STRONG|EM|SMALL|SUMMARY|LI)$/.test(el.tagName)) continue;
+          if (paintedBoxes.some((p) => p !== el && p.contains(el))) continue;
+          // li and summary boxes stretch full width: cap by their text extent,
+          // with extra clearance so bullets and markers stay clear
+          const rangeBased = el.tagName === "SUMMARY" || el.tagName === "LI";
+          const r = rangeBased
+            ? (() => { const rg = document.createRange(); rg.selectNodeContents(el); return rg.getBoundingClientRect(); })()
+            : el.getBoundingClientRect();
+          // full-bleed containers (wrap, section) would cap every row to zero
+          if (!r.width || !r.height || r.width > W - 40) continue;
+          const clr = rangeBased ? 16 : 8;
+          const limL = Math.max(0, Math.floor((r.left - clr) / pitch));
+          const limR = Math.max(0, Math.floor((W - r.right - clr) / pitch));
+          // nearest text on each side bounds how far empty rows may extend
+          const top0 = r.top + scrollY, bot0 = r.bottom + scrollY;
+          for (let cy = Math.max(0, Math.floor(top0 / pitch)); cy < Math.min(rows, Math.ceil(bot0 / pitch)); cy++) {
+            if (r.right > maxRR[cy]) maxRR[cy] = r.right;
+            if (r.left < minLL[cy]) minLL[cy] = r.left;
+          }
+          if (limL >= cols && limR >= cols) continue;
+          const top = r.top + scrollY, bot = r.bottom + scrollY;
+          for (let cy = Math.max(0, Math.floor(top / pitch)); cy < Math.min(rows, Math.ceil(bot / pitch)); cy++) {
+            if (rowL[cy] > limL) rowL[cy] = limL;
+            if (rowR[cy] > limR) rowR[cy] = limR;
+          }
+        }
+        // gradual taper: depth may grow or shrink by one column per row,
+        // so rails step in and out around text zones instead of jumping
+        const limLs = rowL.slice(), limRs = rowR.slice();
+        for (let cy = 1; cy < rows; cy++) {
+          rowL[cy] = Math.min(rowL[cy], rowL[cy - 1] + 1);
+          rowR[cy] = Math.min(rowR[cy], rowR[cy - 1] + 1);
+        }
+        for (let cy = rows - 2; cy >= 0; cy--) {
+          rowL[cy] = Math.min(rowL[cy], rowL[cy + 1] + 1);
+          rowR[cy] = Math.min(rowR[cy], rowR[cy + 1] + 1);
+        }
+        // rows whose outer band is truly empty reach toward the content edge
+        const boxes = paintedBoxes.map((el) => {
+          const r = el.getBoundingClientRect();
+          return [r.left, r.right, r.top + scrollY, r.bottom + scrollY];
+        });
+        // the marquee strip scrolls logos across the full width: keep its rows at base depth
+        const stripEl = document.querySelector(".strip");
+        if (stripEl) {
+          const r = stripEl.getBoundingClientRect();
+          boxes.push([r.left, r.right, r.top + scrollY, r.bottom + scrollY]);
+        }
+        const ext = Math.floor((1.6 * rail) / pitch);
+        const bandL = cols * pitch, bandR = W - cols * pitch;
+        for (let cy = 0; cy < rows; cy++) {
+          const y0 = cy * pitch, y1 = y0 + pitch;
+          const covL = boxes.some((b) => b[2] < y1 && b[3] > y0 && b[0] < bandL && b[1] > 0);
+          const covR = boxes.some((b) => b[2] < y1 && b[3] > y0 && b[1] > bandR && b[0] < W);
+          if (!covL) {
+            const capL = minLL[cy] === Infinity ? ext : Math.min(ext, Math.floor((minLL[cy] - 16) / pitch));
+            rowL[cy] = Math.max(rowL[cy], capL);
+          }
+          if (!covR) {
+            const capR = maxRR[cy] < 0 ? ext : Math.min(ext, Math.floor((W - maxRR[cy] - 16) / pitch));
+            rowR[cy] = Math.max(rowR[cy], capR);
+          }
+        }
+        // the strip band reads cleaner with thin edges: cap its rows shallower
+        if (stripEl) {
+          const r = stripEl.getBoundingClientRect();
+          const st = Math.max(0, Math.floor((r.top + scrollY) / pitch));
+          const sb = Math.min(rows, Math.ceil((r.bottom + scrollY) / pitch));
+          for (let cy = st; cy < sb; cy++) {
+            rowL[cy] = Math.min(rowL[cy], 4);
+            rowR[cy] = Math.min(rowR[cy], 4);
+          }
+        }
+        // narrow screens: the marquee strip owns the edge space, rails stay beside its label
+        if (W < 640) {
+          const stripEl2 = document.querySelector(".strip");
+          const labelEl = document.querySelector(".strip-label");
+          if (stripEl2 && labelEl) {
+            const sr = stripEl2.getBoundingClientRect();
+            const lr = labelEl.getBoundingClientRect();
+            const st = Math.max(0, Math.floor((sr.top + scrollY) / pitch));
+            const sb = Math.min(rows, Math.ceil((sr.bottom + scrollY) / pitch));
+            const cl = Math.max(0, Math.floor((lr.left - 16) / pitch));
+            const cr = Math.max(0, Math.floor((W - lr.right - 16) / pitch));
+            for (let cy = st; cy < sb; cy++) {
+              rowL[cy] = Math.min(rowL[cy], cl);
+              rowR[cy] = Math.min(rowR[cy], cr);
+            }
+          }
+        }
+        // step extensions back down toward capped neighbours so gaps never bulge
+        for (let cy = 1; cy < rows; cy++) {
+          rowL[cy] = Math.min(rowL[cy], rowL[cy - 1] + 1);
+          rowR[cy] = Math.min(rowR[cy], rowR[cy - 1] + 1);
+        }
+        for (let cy = rows - 2; cy >= 0; cy--) {
+          rowL[cy] = Math.min(rowL[cy], rowL[cy + 1] + 1);
+          rowR[cy] = Math.min(rowR[cy], rowR[cy + 1] + 1);
+        }
+        // patchy relief: only ever subtracts, so text caps stay safe, and steps staircase
+        for (let cy = 0; cy < rows; cy++) {
+          const p = Math.floor(cy / 7);
+          const hl = hash(p, 5), hr = hash(p, 9);
+          rowL[cy] = Math.max(1, rowL[cy] - (hl < 0.4 ? 0 : hl < 0.75 ? 1 : 2));
+          rowR[cy] = Math.max(1, rowR[cy] - (hr < 0.4 ? 0 : hr < 0.75 ? 1 : 2));
+        }
+        for (let cy = 1; cy < rows; cy++) {
+          rowL[cy] = Math.min(rowL[cy], rowL[cy - 1] + 1);
+          rowR[cy] = Math.min(rowR[cy], rowR[cy - 1] + 1);
+        }
+        for (let cy = rows - 2; cy >= 0; cy--) {
+          rowL[cy] = Math.min(rowL[cy], rowL[cy + 1] + 1);
+          rowR[cy] = Math.min(rowR[cy], rowR[cy + 1] + 1);
+        }
+        // shallow rails (narrow widths) get a slow wave so they never read as one straight wall
+        for (let cy = 0; cy < rows; cy++) {
+          if (rowL[cy] <= 3) {
+            const w = 0.5 + 0.5 * Math.sin(cy / 4.5 + 1.7);
+            rowL[cy] = Math.max(1, Math.round(1 + w * (rowL[cy] - 1)));
+          }
+          if (rowR[cy] <= 3) {
+            const w = 0.5 + 0.5 * Math.sin(cy / 4.5 + 3.1);
+            rowR[cy] = Math.max(1, Math.round(1 + w * (rowR[cy] - 1)));
+          }
+        }
+        // hero top: the copy is centred, so both sides may reach three columns
+        const h1Top = document.querySelector(".hero h1");
+        if (h1Top) {
+          const topBot = Math.min(rows, Math.ceil((h1Top.getBoundingClientRect().bottom + scrollY + 40) / pitch));
+          for (let cy = 0; cy < topBot; cy++) {
+            rowL[cy] = Math.max(rowL[cy], 3);
+            rowR[cy] = Math.max(rowR[cy], 3);
+          }
+        }
+        for (let cy = 0; cy < rows; cy++) {
+          rowL[cy] = Math.max(1, rowL[cy]);
+          rowR[cy] = Math.max(1, rowR[cy]);
+        }
+        for (const side of [0, 1]) {
+          for (let cy = 0; cy <= lastRow; cy++) {
+            const n = side === 0 ? rowL[cy] : rowR[cy];
+            for (let cx = 0; cx < n; cx++) {
+              // dense solid at the very edge, dissolving toward the center
+              const inner = side === 0 ? cx : n - 1 - cx;
+              // thin rails get a solid first column and a sparse second layer
+              if (n <= 2) {
+                if (hash(cx + side * 97, cy) < (cx === 0 ? 0.06 : 0.6)) continue;
+              } else if (hash(cx + side * 97, cy) < 0.04 + (inner / Math.max(1, n - 1)) * 0.6) continue;
+              const y = cy * pitch;
+              const fade = Math.min(y / 80, (H - y) / 80, 1);   // dissolve at page ends
+              if (hash(cx * 7 + side, cy * 13) < (1 - fade) * 0.8) continue;
+              // hard solid color bands: each row takes exactly one palette
+              // color, no bleeding squares across band edges
+              const m = Math.min(PAL.length - 1, Math.floor((cy / rows) * PAL.length));
+              ctx.fillStyle = PAL[m];
+              // right rail anchors to each row's own depth, not the global rail
+              const x = side === 0 ? cx * pitch + (pitch - sq) : W - n * pitch + cx * pitch + (pitch - sq);
+              // hard guard: no square ever lands within 6px of tracked text on this row
+              if (side === 0 ? x + sq > minLL[cy] - 6 : x < maxRR[cy] + 6) continue;
+              ctx.beginPath();
+              if (ctx.roundRect) ctx.roundRect(x, y, sq, sq, 3); else ctx.rect(x, y, sq, sq);
+              ctx.fill();
+            }
+          }
+        }
+      };
+      draw();
+      addEventListener("resize", draw, { passive: true });
+    }
+  }
+
+  /* ---------- equal apparent logo size ---------- */
+  {
+    const TARGET = 42;
+    const ratio = (url) => new Promise((res) => {
+      const im = new Image();
+      im.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = c.height = 160;
+        const x = c.getContext("2d");
+        x.drawImage(im, 0, 0, 160, 160);
+        const d = x.getImageData(0, 0, 160, 160).data;
+        let minX = 160, minY = 160, maxX = -1, maxY = -1;
+        for (let y = 0; y < 160; y++) {
+          for (let x2 = 0; x2 < 160; x2++) {
+            if (d[(y * 160 + x2) * 4 + 3] <= 8) continue;
+            if (x2 < minX) minX = x2;
+            if (x2 > maxX) maxX = x2;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+        res(maxX < 0 ? 1 : Math.max(maxX - minX, maxY - minY) / 160);
+      };
+      im.onerror = () => res(1);
+      im.src = url;
+    });
+    const done = new Set();
+    document.querySelectorAll(".strip-logo").forEach((el) => {
+      const cls = [...el.classList].find((c) => c.startsWith("sl-"));
+      if (!cls || done.has(cls)) return;
+      done.add(cls);
+      const url = getComputedStyle(el).getPropertyValue("--logo").trim().replace(/^url\(["']?/, "").replace(/["']?\)$/, "");
+      if (!url) return;
+      ratio(url).then((r) => {
+        if (r <= 0.05) return;
+        const px = Math.round(TARGET / r);
+        document.querySelectorAll("." + cls).forEach((e2) => {
+          e2.style.setProperty("mask-size", px + "px");
+          e2.style.setProperty("-webkit-mask-size", px + "px");
+        });
+      });
+    });
+  }
+
+})();
+</script>
+</body>
+</html>

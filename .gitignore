@@ -1,0 +1,10 @@
+node_modules/
+__pycache__/
+*.pyc
+shots/
+
+# landing logo exploration sheet (design scratch, not shipped)
+landing/logo/
+
+# internal working doc, kept on disk but not shipped
+HANDOFF.md

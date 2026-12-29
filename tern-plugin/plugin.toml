@@ -1,0 +1,6 @@
+schema = 1
+id = "vino-voice-bridge"
+name = "Shell Bridge"
+version = "0.1.0"
+description = "Lets Mono dispatch prompts to agent blocks through cx.agents:try_ask"
+window = "window.luau"

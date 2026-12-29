@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "vino.mono",
+  "name": "Mono",
+  "version": "1.0.0",
+  "author": "vino",
+  "license": "MIT",
+  "description": "Mono: floating assistant overlay — a black-and-white circle with pill eyes that follows the cursor and spins as a working ring; click it to type or attach files and ask the Tern agent.",
+  "kinds": [
+    "overlay"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "Mono.qml"
+  }
+}

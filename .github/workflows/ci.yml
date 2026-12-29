@@ -1,0 +1,138 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: unit · ${{ matrix.os }} · py${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Unit tests
+        shell: bash
+        run: python -m unittest discover -s tests -p "test_*.py"
+
+  scripts:
+    name: scripts · ubuntu
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Shell syntax
+        run: |
+          for f in install.sh bin/mono tests/check.sh plugin/vino.mono/cursor-reader.sh landing/install.sh; do
+            if [ -f "$f" ]; then bash -n "$f"; fi
+          done
+      - name: Installer dry-run and help
+        run: |
+          ./install.sh --help >/dev/null
+          HOME="$(mktemp -d)" ./install.sh --dry-run
+      - name: Landing page loads no external assets
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+          html = pathlib.Path("landing/index.html").read_text()
+          ext = re.findall(r'https?://[^\s"\'<>]+', html)
+          # only harmless references allowed; page must not load external assets
+          assert "<script src=" not in html and "<link rel=\"stylesheet\"" not in html, ext
+          print("landing ok:", len(html), "bytes,", len(html.splitlines()), "lines")
+          PY
+
+  desktop:
+    name: desktop · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Qt system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libopengl0 libxkbcommon0 libxkbcommon-x11-0 \
+            libdbus-1-3 libfontconfig1 libfreetype6 libx11-6 libxcb1 libxcb-cursor0 libxcb-xinerama0 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
+            libxcb-shape0 libxcb-xkb1 libglib2.0-0
+      - name: Install PySide6
+        run: python -m pip install --quiet PySide6-Essentials
+      - name: Desktop installer dry-run
+        shell: bash
+        run: python desktop/install_desktop.py --dry-run --no-deps
+      - name: Overlay smoke (offscreen render, auto-starts backend)
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python desktop/mono_desktop.py --smoke desktop-smoke.png
+      - name: Native window smoke (real platform plugin, diagnostics)
+        if: runner.os != 'Linux'
+        shell: bash
+        continue-on-error: true
+        run: python desktop/mono_desktop.py --no-backend --smoke native-smoke.png
+      - name: Attachment helpers
+        shell: bash
+        run: |
+          python desktop/helpers.py dim docs/screenshots/mono-orb.png image
+          python desktop/helpers.py thumb docs/screenshots/mono-capsule.png desktop-thumb.png image
+          test -s desktop-thumb.png
+          python desktop/helpers.py preview README.md | head -c 40
+      - name: macOS backend diagnostics
+        if: failure() && runner.os == 'macOS'
+        run: |
+          echo "--- state dir"; ls -la "$HOME/.local/state/mono/" 2>&1 | head
+          echo "--- desktop-backend.log"; cat "$HOME/.local/state/mono/desktop-backend.log" 2>&1 | head -40
+          echo "--- manual run (faulthandler after 5s)"
+          python - <<'PY' || true
+          import faulthandler, os, runpy, sys
+          faulthandler.dump_traceback_later(5, exit=True)
+          root = os.getcwd()
+          sys.path.insert(0, os.path.join(root, "backend"))
+          sys.argv = [os.path.join(root, "backend", "server.py")]
+          runpy.run_path(sys.argv[0], run_name="__main__")
+          PY
+          cp /tmp/b.log /tmp/b-notused.log 2>/dev/null || true
+          BPID=0
+          python - <<'PY'
+          import http.client, traceback
+          try:
+              c = http.client.HTTPConnection("127.0.0.1", 4182, timeout=2)
+              c.request("GET", "/api/health")
+              r = c.getresponse()
+              print("health", r.status, r.read()[:120])
+          except Exception as exc:
+              print("health error", repr(exc))
+          PY
+          ps -p $BPID -o pid,stat,etime,command || true
+          kill $BPID 2>/dev/null || true
+      - name: Collect desktop backend log
+        if: always()
+        shell: bash
+        run: |
+          python -c "import shutil, pathlib; p = pathlib.Path.home() / '.local/state/mono/desktop-backend.log'; shutil.copy(p, 'desktop-backend.log') if p.exists() else None"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mono-desktop-${{ matrix.os }}
+          path: |
+            desktop-smoke*.png
+            native-smoke*.png
+            desktop-thumb.png
+            desktop-backend.log

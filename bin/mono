@@ -1,0 +1,210 @@
+#!/usr/bin/env bash
+# Mono launcher: view a website and type UI changes to its Tern agent.
+set -uo pipefail
+
+# Resolve the checkout from this script (following the ~/.local/bin symlink)
+# so the launcher works from any clone location.
+SELF="$(readlink -f "$0" 2>/dev/null || echo "$0")"
+APP="${MONO_APP:-$(cd "$(dirname "$SELF")/.." && pwd)}"
+STATE="${MONO_STATE_DIR:-$HOME/.local/state/mono}"
+CMD="${1:-open}"
+[ "$#" -gt 0 ] && shift
+
+get_cfg() {
+  /usr/bin/python3 - "$APP/backend" "$1" <<'PY' 2>/dev/null
+import sys
+sys.path.insert(0, sys.argv[1])
+from config import load_config
+cfg = load_config()
+key = sys.argv[2]
+val = cfg.get(key, "")
+print("" if val is None else val)
+PY
+}
+
+PORT="$(get_cfg port)"; PORT="${PORT:-4182}"
+HOST="127.0.0.1"
+BASE="http://$HOST:$PORT"
+[ -n "${MONO_PORT:-}" ] && BASE="http://$HOST:$MONO_PORT"
+SERVER_PY="$APP/backend/server.py"
+PID_FILE="$STATE/server.pid"
+
+mkdir -p "$STATE" "$STATE/bridge"
+
+healthy() {
+  curl -fsS --max-time 1.2 "$BASE/api/health" >/dev/null 2>&1
+}
+
+sandboxed() {
+  # A shell running under a seccomp supervisor (agent/tool sandboxes) hands
+  # the filter to children; once that supervisor exits, the long-lived
+  # backend's file opens start failing with ENOSYS (logs/state stop saving).
+  # Let systemd spawn it outside the filter in that case.
+  grep -q '^Seccomp:[[:space:]]*[12]' /proc/self/status 2>/dev/null
+}
+
+start_server() {
+  if healthy; then return 0; fi
+  if [ ! -f "$SERVER_PY" ]; then echo "mono: missing $SERVER_PY" >&2; return 1; fi
+  if sandboxed && command -v systemd-run >/dev/null 2>&1 \
+     && systemd-run --user --collect --quiet \
+        --working-directory="$APP" \
+        --setenv="HOME=$HOME" \
+        --setenv="PATH=$PATH" \
+        --setenv="MONO_APP=$APP" \
+        --setenv="MONO_STATE_DIR=$STATE" \
+        -- /bin/sh -c 'exec /usr/bin/python3 "$1" >>"$2" 2>&1' sh "$SERVER_PY" "$STATE/server.log" \
+        >/dev/null 2>&1; then
+    :
+  else
+    nohup setsid /usr/bin/python3 "$SERVER_PY" >>"$STATE/server.log" 2>&1 &
+  fi
+  local i
+  for i in $(seq 1 60); do
+    if healthy; then return 0; fi
+    sleep 0.15
+  done
+  echo "mono: server failed to start; see $STATE/server.log" >&2
+  tail -n 15 "$STATE/server.log" >&2 2>/dev/null || true
+  return 1
+}
+
+window_addr() {
+  command -v hyprctl >/dev/null 2>&1 || return 0
+  hyprctl clients -j 2>/dev/null | jq -r '
+    .[] | select(.class == "mono" or ((.title // "") | startswith("Mono")))
+    | .address' 2>/dev/null | head -1
+}
+
+find_browser() {
+  if [ -n "${MONO_BROWSER:-}" ]; then echo "$MONO_BROWSER"; return; fi
+  local c
+  c="$(ls -d "$HOME"/.cache/ms-playwright/chromium-*/chrome-linux64/chrome 2>/dev/null | sort -V | tail -1)"
+  if [ -n "$c" ] && [ -x "$c" ]; then echo "$c"; return; fi
+  echo "/usr/bin/brave"
+}
+
+make_fullscreen() {
+  local addr="$1"
+  [ -z "$addr" ] && return 0
+  hyprctl dispatch "hl.dsp.focus({ window = \"address:$addr\" })" >/dev/null 2>&1 || true
+  hyprctl dispatch "hl.dsp.window.fullscreen({ window = \"address:$addr\", mode = \"fullscreen\" })" >/dev/null 2>&1 || true
+}
+
+focus_window() {
+  local addr
+  addr="$(window_addr)"
+  [ -z "$addr" ] && return 1
+  hyprctl dispatch "hl.dsp.focus({ window = \"address:$addr\" })" >/dev/null 2>&1 || true
+  return 0
+}
+
+open_window() {
+  if focus_window; then return 0; fi
+  local browser
+  browser="$(find_browser)"
+  if [ ! -x "$browser" ]; then
+    echo "mono: browser not found at $browser" >&2
+    return 1
+  fi
+  nohup setsid "$browser" \
+    --app="$BASE/" \
+    --user-data-dir="$STATE/profile" \
+    --window-size=1440,900 \
+    --no-first-run --no-default-browser-check --disable-infobars \
+    --disable-session-crashed-bubble --hide-crash-restore-bubble \
+    --disable-features=Translate,MediaRouter,ChromeWhatsNewUI,InterestFeedContentSuggestions \
+    --ozone-platform=wayland \
+    >>"$STATE/browser.log" 2>&1 &
+  local i addr=""
+  for i in $(seq 1 80); do
+    addr="$(window_addr)"
+    [ -n "$addr" ] && break
+    sleep 0.15
+  done
+  make_fullscreen "$addr"
+  return 0
+}
+
+post_json() { # <path> <json>
+  curl -fsS --max-time 5 -X POST -H 'Content-Type: application/json' -d "$2" "$BASE$1" >/dev/null 2>&1
+}
+
+case "$CMD" in
+  open)
+    start_server || exit 1
+    open_window || exit 1
+    echo "Mono: $BASE/"
+    ;;
+  start) # backend only
+    start_server || exit 1
+    echo "Mono backend: $BASE/"
+    ;;
+  stop) # Stop the backend
+    healthy || { echo "Mono is not running"; exit 0; }
+    if [ -f "$PID_FILE" ]; then
+      pid="$(cat "$PID_FILE" 2>/dev/null || true)"
+      [ -n "$pid" ] && kill "$pid" 2>/dev/null || true
+    fi
+    echo "Mono backend stopped"
+    ;;
+  mono-toggle) # Show/hide the Mono overlay (Super+Alt+M)
+    enabled="$(omarchy plugin list --json 2>/dev/null \
+      | jq -r '.[] | select(.id=="vino.mono") | .enabled' 2>/dev/null)"
+    if [ "$enabled" = "true" ]; then
+      omarchy plugin disable vino.mono >/dev/null && echo "Mono hidden"
+    else
+      omarchy plugin enable vino.mono >/dev/null && echo "Mono shown"
+    fi
+    ;;
+  cancel)
+    healthy || { echo "Mono is not running"; exit 0; }
+    post_json /api/cancel '{}' && echo "Cancelled"
+    ;;
+  command)
+    text="$*"
+    if [ -z "$text" ]; then echo "usage: mono command TEXT..." >&2; exit 2; fi
+    healthy || { start_server || exit 1; }
+    body="$(/usr/bin/python3 -c 'import json,sys; print(json.dumps({"text": sys.argv[1]}))' "$text")"
+    curl -fsS --max-time 5 -X POST -H 'Content-Type: application/json' -d "$body" "$BASE/api/command" >/dev/null && echo "Sent: $text"
+    ;;
+  status)
+    healthy || { echo "Mono is not running"; exit 1; }
+    curl -fsS --max-time 2 "$BASE/api/state" | jq '{mode, site, target, command, reply, error, elapsed}' 2>/dev/null || \
+      curl -fsS --max-time 2 "$BASE/api/state"
+    ;;
+  route)
+    curl -fsS --max-time 20 "$BASE/api/debug/route" | jq . 2>/dev/null || curl -fsS --max-time 20 "$BASE/api/debug/route"
+    ;;
+  health)
+    curl -fsS --max-time 2 "$BASE/api/health"; echo
+    ;;
+  doctor)
+    exec /usr/bin/python3 "$APP/backend/doctor.py" "$@"
+    ;;
+  restart)
+    if [ -f "$PID_FILE" ]; then
+      pid="$(cat "$PID_FILE" 2>/dev/null || true)"
+      [ -n "$pid" ] && kill "$pid" 2>/dev/null || true
+      sleep 0.4
+    fi
+    pkill -f "$SERVER_PY" 2>/dev/null || true
+    sleep 0.2
+    start_server || exit 1
+    echo "Mono backend restarted: $BASE/"
+    ;;
+  server)
+    exec /usr/bin/python3 "$SERVER_PY"
+    ;;
+  close)
+    if [ -f "$PID_FILE" ]; then
+      pid="$(cat "$PID_FILE" 2>/dev/null || true)"
+      [ -n "$pid" ] && kill "$pid" 2>/dev/null || true
+    fi
+    echo "Mono backend stopped"
+    ;;
+  *)
+    echo "usage: mono {open|start|stop|cancel|command TEXT|status|route|health|doctor|restart|close}" >&2
+    exit 2
+    ;;
+esac

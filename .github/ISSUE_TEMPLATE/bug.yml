@@ -1,0 +1,42 @@
+name: Bug report
+description: Something in Mono misbehaves
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. One thing helps most: what you saw vs what
+        you expected, and the log line if the HUD or `mono doctor`
+        printed one.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what Mono did, what you expected instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Surface
+      options:
+        - Mono overlay (Omarchy / Quickshell)
+        - Desktop host (macOS/Windows/Linux)
+        - Viewer / HUD
+        - Backend (server.py)
+        - install.sh / doctor
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS + shell
+      placeholder: e.g. Omarchy (Hyprland), macOS 15, Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "`mono doctor` output, or the relevant backend log lines."
+      render: text

@@ -1,0 +1,28 @@
+name: Feature request
+description: A change that would make Mono better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you were trying to do and what got in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: The proposal
+      description: What you wish Mono did instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Surface
+      options:
+        - Mono overlay (Omarchy / Quickshell)
+        - Desktop host (macOS/Windows/Linux)
+        - Viewer / HUD
+        - Backend (server.py)
+        - Other

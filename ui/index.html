@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>Mono</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="stage">
+    <div id="empty">
+      <div class="empty-card">
+        <div class="empty-title">No website yet</div>
+        <div class="empty-sub">Open the site you're building, then this window loads it automatically.</div>
+      </div>
+    </div>
+    <iframe id="site" title="Website preview" referrerpolicy="same-origin"></iframe>
+  </div>
+
+  <div id="offline" class="offline-badge" role="status" hidden>Reconnecting…</div>
+  <div id="panelBackdrop" class="panel-backdrop" hidden aria-hidden="true"></div>
+
+  <div id="hud" data-mode="idle" aria-live="off">
+    <div class="hud-row">
+      <div class="orb" aria-hidden="true">
+        <svg class="ico ico-spin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="34 20" /></svg>
+        <svg class="ico ico-check" viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2 8.8-9.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <svg class="ico ico-alert" viewBox="0 0 24 24"><path d="M12 7.5v5.8M12 16.6v.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7" opacity=".75" /></svg>
+        <svg class="ico ico-warn" viewBox="0 0 24 24"><path d="M12 5l8.2 14.5H3.8L12 5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" /><path d="M12 10v4.2M12 16.9v.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" /></svg>
+      </div>
+
+      <div class="copy">
+        <div class="eyebrow" id="eyebrow">IDLE</div>
+        <div class="primary" id="primary">Ready</div>
+        <div class="secondary" id="secondary">
+          <button class="target-chip" id="targetChip" type="button" hidden aria-haspopup="dialog" aria-expanded="false" title="Choose which agent handles this site">
+            <svg class="tc-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg class="tc-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-.7 5.2 3.2 3.1v1.7h-5v5.5l-.5 1.5-.5-1.5V14H6.5v-1.7l3.2-3.1L9 4z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+            <span class="tc-text" id="targetChipText"></span>
+            <svg class="tc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <span id="secondaryText">Type what should change — dictate with your own tool if you like.</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <span class="timer" id="timer" hidden>0:00</span>
+        <button class="icon-btn retry-btn" id="retryBtn" type="button" title="Try again" aria-label="Try again" hidden>
+          <svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 102.05-4.95M5 4.5v4.2h4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="icon-btn tern-btn" id="ternBtn" type="button" title="Open agent window" aria-label="Open agent window" hidden>
+          <svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 9.8l2.4 2-2.4 2M12.2 13.8h4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="icon-btn" id="historyBtn" type="button" title="Recent changes" aria-label="Recent changes" aria-haspopup="dialog" aria-expanded="false" aria-controls="history">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7.6V12l3.1 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="icon-btn" id="typeBtn" type="button" title="Type a change" aria-label="Type a change" aria-expanded="false" aria-controls="typebar">
+          <svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7 10h.01M10 10h.01M13 10h.01M16 10h.01M7.5 14h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+        <button class="icon-btn" id="reloadBtn" type="button" title="Reload page" aria-label="Reload page">
+          <svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 11-2.05-4.95M19 4.5v4.2h-4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <form class="typebar" id="typebar" hidden aria-label="Type a change request">
+      <label class="sr-only" for="typeInput">Change request</label>
+      <input id="typeInput" type="text" placeholder="Type a change, e.g. make the hero heading larger" autocomplete="off" spellcheck="false" />
+      <button class="send-btn" type="submit" aria-label="Send change">
+        <svg viewBox="0 0 24 24"><path d="M5 12h13M12.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </form>
+
+    <div class="warn-line" id="warnLine" hidden>
+      <div id="warnTern" hidden>The agent bridge isn’t responding</div>
+      <div id="warnSite" hidden>Site can’t be reached — is its dev server running?</div>
+    </div>
+
+    <div class="picker" id="picker" hidden role="dialog" aria-label="Choose target agent">
+      <div class="picker-head">
+        <div class="picker-head-copy">
+          <div class="picker-eyebrow">TARGET AGENT</div>
+          <div class="picker-site" id="pickerSite">This site</div>
+        </div>
+        <button class="picker-close" id="pickerClose" type="button" aria-label="Close target picker">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="picker-list" id="pickerList" role="listbox" aria-label="Agents"></div>
+      <button class="picker-auto" id="pickerAuto" type="button" hidden>Use automatic routing</button>
+    </div>
+
+    <div class="history" id="history" hidden role="dialog" aria-label="Recent changes">
+      <div class="history-head">
+        <div class="history-head-copy">
+          <div class="history-eyebrow">RECENT CHANGES</div>
+          <div class="history-site" id="historySite">This site</div>
+        </div>
+        <button class="history-close" id="historyClose" type="button" aria-label="Close recent changes">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <ul class="history-list" id="historyList" aria-label="Recent change requests"></ul>
+      <button class="history-clear" id="historyClear" type="button" hidden>Clear history</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <div class="sr-only" id="srLive" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
