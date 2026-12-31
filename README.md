@@ -75,9 +75,9 @@ session) in the gear, and type to ask.
 | | |
 | --- | --- |
 | ![Mono orb](docs/screenshots/mono-orb.png) | ![Mono ask capsule](docs/screenshots/mono-capsule.png) |
-| Mono: the circle with pill eyes that follows the cursor | Ask capsule: a typed request with thumbnail and `#id` attachment chips |
+| Mono: the circle with pill eyes that follows the cursor | Ask capsule: a typed request with `#id` attachment chips |
 | ![Mono working](docs/screenshots/mono-working.png) | ![Mono answer](docs/screenshots/mono-reply.png) |
-| Working: eight-eye ring and live status chip | Answer bubble, with a queued ask waiting to go out |
+| Working: eight-eye ring and live status chip | Answer bubble: the agent's reply beside the orb |
 | ![HUD updated](docs/screenshots/hud-updated.png) | |
 | After a change: reply, changed summary, refreshed preview | |
 
