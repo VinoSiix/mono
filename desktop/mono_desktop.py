@@ -2,7 +2,7 @@
 """Mono desktop overlay host — run Mono on macOS, Windows or Linux.
 
 The Omarchy plugin runs Mono inside Quickshell (Wayland). This host runs the
-same QML (plugin/vino.mono/Mono.qml + MonoCore.qml) under PySide6's
+same QML (plugin/vinosiix.mono/Mono.qml + MonoCore.qml) under PySide6's
 QtQuick with small Quickshell-compatible shim types (desktop/qshim_*.py) and
 cross-platform attachment probes (desktop/helpers.py).
 
@@ -269,7 +269,7 @@ def main() -> int:
             print(f"[mono-desktop] QML: {text}", file=sys.stderr, flush=True)
 
     engine.warnings.connect(_on_warnings)
-    engine.load(QUrl.fromLocalFile(str(ROOT / "plugin" / "vino.mono" / "Mono.qml")))
+    engine.load(QUrl.fromLocalFile(str(ROOT / "plugin" / "vinosiix.mono" / "Mono.qml")))
 
     tray_icon = None
     hotkeys = None

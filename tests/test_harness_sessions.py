@@ -468,7 +468,7 @@ class MoreHarnessTests(unittest.TestCase):
         self.agy_child = "bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee"
 
         # ---- Claude Code: ~/.claude/projects/<slug>/<uuid>.jsonl
-        cproj = self.tmp / "claude" / "projects" / "-home-vino-site"
+        cproj = self.tmp / "claude" / "projects" / "-home-user-site"
         cproj.mkdir(parents=True)
         self.claude_file = cproj / f"{self.claude_sid}.jsonl"
         self.claude_file.write_text("\n".join(json.dumps(r) for r in [
@@ -501,7 +501,7 @@ class MoreHarnessTests(unittest.TestCase):
         ]) + "\n")
 
         # ---- Grok Build: $GROK_HOME/sessions/<encoded-cwd>/<uuid>/summary.json
-        ggroup = self.tmp / "grok" / "sessions" / "%2Fhome%2Fvino%2Fsite"
+        ggroup = self.tmp / "grok" / "sessions" / "%2Fhome%2Fuser%2Fsite"
         gdir = ggroup / self.grok_sid
         gdir.mkdir(parents=True)
         (gdir / "summary.json").write_text(json.dumps({
@@ -584,7 +584,7 @@ class MoreHarnessTests(unittest.TestCase):
         self.assertEqual(updated, sorted(updated, reverse=True))
 
     def test_claude_summary_line_titles_the_session(self):
-        p = self.tmp / "claude" / "projects" / "-home-vino-x" / "22222222-2222-3333-4444-555555555555.jsonl"
+        p = self.tmp / "claude" / "projects" / "-home-user-x" / "22222222-2222-3333-4444-555555555555.jsonl"
         p.parent.mkdir(parents=True)
         p.write_text("\n".join(json.dumps(r) for r in [
             {"type": "user", "sessionId": p.stem, "cwd": "/home/tester/x",
@@ -596,7 +596,7 @@ class MoreHarnessTests(unittest.TestCase):
         self.assertEqual(meta["title"], "Pricing card redesign")
 
     def test_claude_custom_and_ai_titles_win_over_prompt(self):
-        p = self.tmp / "claude" / "projects" / "-home-vino-y" / "33333333-2222-3333-4444-555555555555.jsonl"
+        p = self.tmp / "claude" / "projects" / "-home-user-y" / "33333333-2222-3333-4444-555555555555.jsonl"
         p.parent.mkdir(parents=True)
         p.write_text("\n".join(json.dumps(r) for r in [
             {"type": "user", "sessionId": p.stem, "cwd": "/home/tester/y",

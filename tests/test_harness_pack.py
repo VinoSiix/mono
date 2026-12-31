@@ -82,7 +82,7 @@ class HarnessPackTests(unittest.TestCase):
 
         # ---- Qwen Code: ~/.qwen/projects/<enc>/chats/<id>.jsonl
         qroot = self.tmp / "qwen"
-        write_lines(qroot / "projects" / "-home-vino-site" / "chats" / f"{self.qwen_sid}.jsonl", [
+        write_lines(qroot / "projects" / "-home-user-site" / "chats" / f"{self.qwen_sid}.jsonl", [
             {"type": "user", "sessionId": self.qwen_sid, "timestamp": "2026-12-26T01:00:00Z",
              "cwd": "/home/tester/site",
              "message": {"role": "user", "parts": [{"text": "Make the nav sticky"}]}},
@@ -92,7 +92,7 @@ class HarnessPackTests(unittest.TestCase):
 
         # ---- Cursor Agent: ~/.cursor/projects/<enc>/agent-transcripts/<id>/<id>.jsonl
         croot = self.tmp / "cursor"
-        write_lines(croot / "projects" / "-home-vino-site" / "agent-transcripts" /
+        write_lines(croot / "projects" / "-home-user-site" / "agent-transcripts" /
                     self.cur_sid / f"{self.cur_sid}.jsonl", [
                         {"role": "user", "message": {"content": [{
                             "type": "text",
@@ -105,13 +105,13 @@ class HarnessPackTests(unittest.TestCase):
         (croot / "chats" / "0123456789abcdef0123456789abcdef" / self.cur_sid / "meta.json").write_text(
             json.dumps({"cwd": "/home/tester/site"}))
         # subagent transcript deeper in the tree must not become a session
-        write_lines(croot / "projects" / "-home-vino-site" / "agent-transcripts" /
+        write_lines(croot / "projects" / "-home-user-site" / "agent-transcripts" /
                     self.cur_sid / "subagents" / "child-1.jsonl", [
                         {"role": "user", "message": {"content": [{"type": "text", "text": "Explore"}]}},
                     ])
 
         # ---- Factory Droid: ~/.factory/sessions/<projectKey>/<id>.jsonl
-        droot = self.tmp / "factory-home" / ".factory" / "sessions" / "-home-vino-site"
+        droot = self.tmp / "factory-home" / ".factory" / "sessions" / "-home-user-site"
         write_lines(droot / f"{self.droid_sid}.jsonl", [
             {"type": "session_start", "id": self.droid_sid, "title": "New Session",
              "cwd": "/home/tester/site"},

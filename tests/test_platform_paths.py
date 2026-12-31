@@ -79,7 +79,7 @@ class PlatformPathTests(unittest.TestCase):
 
     def test_win_cmdline_wraps_batch_shims(self):
         self._env(COMSPEC="C:\\Windows\\system32\\cmd.exe")
-        argv = ["C:\\Users\\vino\\AppData\\Roaming\\npm\\claude.cmd", "-p", "hello world", "--resume", "abc"]
+        argv = ["C:\\Users\\user\\AppData\\Roaming\\npm\\claude.cmd", "-p", "hello world", "--resume", "abc"]
         with mock.patch.object(sys, "platform", "linux"):
             self.assertIsNone(hs._win_cmdline(argv))
         with mock.patch.object(sys, "platform", "win32"):

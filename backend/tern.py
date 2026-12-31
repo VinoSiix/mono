@@ -1080,7 +1080,7 @@ def _bridge_heal() -> bool:
         return False
     _last_heal = now
     try:
-        proc = subprocess.run(["tern", "plugin", "reload", "vino-voice-bridge"],
+        proc = subprocess.run(["tern", "plugin", "reload", "mono-bridge"],
                               capture_output=True, timeout=20)
         return proc.returncode == 0
     except Exception:
@@ -1120,7 +1120,7 @@ def _bridge_call(fields: dict, timeout: float) -> dict:
         if resp is None and _bridge_heal():
             resp = _wait_resp(resp_path, req_id, time.time() + timeout)
         if resp is None:
-            return {"id": req_id, "ok": False, "error": "The shell bridge plugin did not answer (is the shell open with vino-voice-bridge loaded?)"}
+            return {"id": req_id, "ok": False, "error": "The shell bridge plugin did not answer (is the shell open with mono-bridge loaded?)"}
         return resp
 
 

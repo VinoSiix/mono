@@ -150,11 +150,11 @@ case "$CMD" in
     ;;
   mono-toggle) # Show/hide the Mono overlay (Super+Alt+M)
     enabled="$(omarchy plugin list --json 2>/dev/null \
-      | jq -r '.[] | select(.id=="vino.mono") | .enabled' 2>/dev/null)"
+      | jq -r '.[] | select(.id=="vinosiix.mono") | .enabled' 2>/dev/null)"
     if [ "$enabled" = "true" ]; then
-      omarchy plugin disable vino.mono >/dev/null && echo "Mono hidden"
+      omarchy plugin disable vinosiix.mono >/dev/null && echo "Mono hidden"
     else
-      omarchy plugin enable vino.mono >/dev/null && echo "Mono shown"
+      omarchy plugin enable vinosiix.mono >/dev/null && echo "Mono shown"
     fi
     ;;
   cancel)

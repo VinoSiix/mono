@@ -1,7 +1,7 @@
 # Contributing
 
 Mono is three surfaces over one local backend: the shell QML overlay
-(`plugin/vino.mono`), the cross-platform desktop host (`desktop/`),
+(`plugin/vinosiix.mono`), the cross-platform desktop host (`desktop/`),
 and the viewer layer (`backend/`, `ui/`). They share the HTTP API on
 `127.0.0.1:4182`, so a change to a payload shape is a change to all three.
 
@@ -22,7 +22,7 @@ and the viewer layer (`backend/`, `ui/`). They share the HTTP API on
 
 | Path | What lives there |
 |---|---|
-| `plugin/vino.mono` | the QML overlay (orb, capsule, settings) |
+| `plugin/vinosiix.mono` | the QML overlay (orb, capsule, settings) |
 | `backend/` | `server.py`, session routing |
 | `ui/` | the web viewer + status HUD |
 | `desktop/` | cross-platform PySide6 host for the same QML overlay |

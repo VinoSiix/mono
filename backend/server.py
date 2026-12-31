@@ -30,7 +30,7 @@ import sitewatch  # noqa: E402
 import tern  # noqa: E402
 import undo  # noqa: E402
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 
 
 def utcnow() -> str:

@@ -19,13 +19,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from config import CONFIG_PATH, load_config  # noqa: E402
 import tern  # noqa: E402
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 OK, WARN, FAIL = "ok", "warn", "fail"
 MODIFIERS = ((64, "Super"), (8, "Alt"), (4, "Ctrl"), (1, "Shift"))
 REQUIRED_BINDS = (
     ("open", "Mono"),
 )
-PLUGIN_NAME = "vino-voice-bridge"
+PLUGIN_NAME = "mono-bridge"
 
 
 def result(check_id: str, label: str, status: str, detail: str, hint: str = "") -> dict:
@@ -314,6 +314,33 @@ def check_viewer(env: Env) -> dict:
     )
 
 
+
+def check_legacy_names(env: Env) -> dict | None:
+    """Warn when links from the old plugin names are still around."""
+    home = env.home
+    leftovers = []
+    old_plugin = home / ".config" / "omarchy" / "plugins" / "vino.mono"
+    if old_plugin.is_symlink() or old_plugin.exists():
+        leftovers.append(str(old_plugin))
+    tern_dirs = []
+    if os.environ.get("TERN_CONFIG_DIR"):
+        tern_dirs.append(Path(os.environ["TERN_CONFIG_DIR"]) / "plugins")
+    tern_dirs.append(home / ".config" / "tern" / "plugins")
+    tern_dirs.append(home / "Library" / "Application Support" / "Tern" / "plugins")
+    for d in tern_dirs:
+        for name in ("vino-voice-bridge.path", "vino-voice-bridge"):
+            candidate = d / name
+            if candidate.is_symlink() or candidate.exists():
+                leftovers.append(str(candidate))
+    if not leftovers:
+        return None
+    return result(
+        "legacy-names", "plugin names", WARN,
+        "old plugin names still present: " + ", ".join(leftovers),
+        "re-run ./install.sh to move them to vinosiix.mono and mono-bridge",
+    )
+
+
 def run_checks(cfg: dict, env: Env | None = None, config_path: Path | None = None) -> list[dict]:
     env = env or Env()
     path = Path(config_path) if config_path else CONFIG_PATH
@@ -332,6 +359,9 @@ def run_checks(cfg: dict, env: Env | None = None, config_path: Path | None = Non
     results.append(check_routing(state))
     results.append(check_bindings(env))
     results.append(check_viewer(env))
+    legacy = check_legacy_names(env)
+    if legacy:
+        results.append(legacy)
     return results
 
 

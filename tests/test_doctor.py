@@ -150,12 +150,12 @@ class ServiceCheckTests(unittest.TestCase):
         self.assertIn("plugin link", r["hint"])
 
         env.commands[("tern", "plugin", "list")] = (
-            0, "vino-voice-bridge 0.1.0 Shell Bridge — loading\n", ""
+            0, "mono-bridge 0.1.0 Shell Bridge — loading\n", ""
         )
         self.assertEqual(doctor.check_plugin(env)["status"], FAIL)
 
         env.commands[("tern", "plugin", "list")] = (
-            0, "vino-voice-bridge 0.1.0 Shell Bridge — 0 blocks ready\n", ""
+            0, "mono-bridge 0.1.0 Shell Bridge — 0 blocks ready\n", ""
         )
         r = doctor.check_plugin(env)
         self.assertEqual(r["status"], OK)
@@ -333,7 +333,7 @@ class RunChecksTests(unittest.TestCase):
         env = FakeEnv()
         env.commands[("tern", "agents", "--all-windows", "--json")] = (0, "[]", "")
         env.commands[("tern", "plugin", "list")] = (
-            0, "vino-voice-bridge 0.1.0 Shell Bridge — 0 blocks ready\n", ""
+            0, "mono-bridge 0.1.0 Shell Bridge — 0 blocks ready\n", ""
         )
         env.json["http://127.0.0.1:4182/api/health"] = (
             True, {"ok": True, "mode": "idle"}, ""
@@ -448,7 +448,7 @@ class InstallIdempotencyTests(unittest.TestCase):
                 sum(1 for c in calls if c.startswith(f"plugin link {ROOT / 'tern-plugin'}")), 2
             )
             self.assertGreaterEqual(
-                sum(1 for c in calls if c == "plugin reload vino-voice-bridge"), 2
+                sum(1 for c in calls if c == "plugin reload mono-bridge"), 2
             )
 
 

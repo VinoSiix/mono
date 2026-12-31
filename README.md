@@ -1,15 +1,30 @@
 # Mono
 
-A floating circle with pill eyes that sits on your desktop, follows your
-cursor, and carries change requests to the coding agents running on your
-machine: click the orb, type what should change, and Mono
-prompts the right agent session, shows its work with a ring of eight eyes,
-and prints the answer beside the orb — a shell overlay on Linux desktops,
-a standalone desktop app elsewhere. Dictation is your own tool's job —
-Mono does not bundle speech-to-text — and its input field accepts dictated
-text like any keyboard (WisprFlow or any system dictation).
+![Mono demo: type a change, the orb shows Thinking, Implementing and Applying, then Done](docs/mono-demo.gif)
+
+Point at your site, say what to change, and the coding agent you already run does it.
+
+macOS and Linux, no git needed:
+
+```sh
+curl -fsSL https://monooverlay.vercel.app/install.sh | sh
+```
+
+Mono is a floating circle with pill eyes that sits on your desktop and follows
+your cursor. Click the orb, type what should change, and Mono prompts the right
+agent session, shows its work with a ring of eight eyes, and prints the answer
+beside the orb. It runs as a shell overlay on Linux desktops with Omarchy, and
+as a standalone desktop app elsewhere. Dictation is your own tool's job: Mono
+does not bundle speech-to-text, and its input field accepts dictated text like
+any keyboard (WisprFlow or any system dictation).
 
 ## Quickstart
+
+The one-liner above downloads Mono to `~/.mono-src` and runs its installer.
+It uses git when git is installed and downloads the source tarball when it
+isn't. Re-run it to update.
+
+From a clone instead:
 
 Linux — one command:
 
@@ -38,8 +53,8 @@ Then:
 
 `./install.sh --help` lists every link it makes; `./install.sh --dry-run` prints
 the same actions without touching anything. It links the Mono overlay plugin
-into the shell's plugin dir (e.g. `~/.config/omarchy/plugins/vino.mono`)
-and the shell bridge as `vino-voice-bridge`, and never overwrites an existing
+into the shell's plugin dir (e.g. `~/.config/omarchy/plugins/vinosiix.mono`)
+and the shell bridge as `mono-bridge`, and never overwrites an existing
 config. Restart the shell once to load Mono (`omarchy-restart-shell`, or
 `pkill quickshell` — Hyprland respawns it).
 
@@ -66,7 +81,7 @@ session) in the gear, and type to ask.
 | ![HUD updated](docs/screenshots/hud-updated.png) | |
 | After a change: reply, changed summary, refreshed preview | |
 
-Mono's shots are rendered from `plugin/vino.mono/Mono.qml` in a
+Mono's shots are rendered from `plugin/vinosiix.mono/Mono.qml` in a
 headless compositor over a neutral backdrop; the HUD shots are cropped from
 the live viewer.
 
@@ -95,7 +110,7 @@ https://monooverlay.vercel.app, or view it locally with
 
 ### Mono (floating assistant)
 
-Mono is a shell-overlay plugin (`plugin/vino.mono/Mono.qml`;
+Mono is a shell-overlay plugin (`plugin/vinosiix.mono/Mono.qml`;
 `install.sh` links it into the shell's plugin dir). A small
 black-and-white circle with pill eyes sits on screen, follows the cursor,
 and shows a working ring of eight eyes while the agent runs; clicking it
@@ -309,7 +324,7 @@ typed ask in Mono's capsule (dictated text from your own dictation tool
            (`tern agents --all-windows --json`, transcripts, server cwd);
            without the bridge: the primary Mono's bound session, else the session
            whose cwd matches the site's project
-  → prompt the agent through the Tern plugin `vino-voice-bridge`
+  → prompt the agent through the Tern plugin `mono-bridge`
            (`cx.agents:try_ask`, queue-aware and draft-safe), or resume the
            harness session headless (`backend/sessions.py`)
   → wait for `idle` (surface `waiting_input`, auto-resume once answered,
@@ -334,9 +349,9 @@ screenshots are never sent. The only network calls are to localhost services
 | `backend/doctor.py` | `mono doctor` environment checks and hints |
 | `backend/config.py` | defaults, paths, config loader |
 | `ui/` | the viewer and glass HUD (plain HTML/CSS/JS) |
-| `plugin/vino.mono/` | Mono: shell overlay plugin (QML) + manifest + cursor reader helper (`cursor-reader.c`/`.sh`, compiled on first use into `~/.local/state/mono/`) |
+| `plugin/vinosiix.mono/` | Mono: shell overlay plugin (QML) + manifest + cursor reader helper (`cursor-reader.c`/`.sh`, compiled on first use into `~/.local/state/mono/`) |
 | `desktop/` | cross-platform desktop host (macOS/Windows/Linux, PySide6) running the same QML overlay |
-| `tern-plugin/` | Tern window plugin (`vino-voice-bridge`, Luau; the shell bridge) |
+| `tern-plugin/` | Tern window plugin (`mono-bridge`, Luau; the shell bridge) |
 | `landing/` | landing page for Mono (index.html + bundled font/logos in assets/) |
 | `docs/screenshots/` | README screenshots |
 | `install.sh` | idempotent installer (`--help`, `--dry-run`) |
@@ -359,7 +374,7 @@ Config lives in `~/.config/mono/config.json` (see
 
 ## Dependencies
 
-- Optional: Tern with the `vino-voice-bridge` plugin linked (`tern plugin link ...`) — adds live pane state, in-window send and mid-turn interrupt; everything else works without it
+- Optional: Tern with the `mono-bridge` plugin linked (`tern plugin link ...`) — adds live pane state, in-window send and mid-turn interrupt; everything else works without it
 - `hyprctl`, `curl`, `jq` (Linux shell overlay; the harness
   session layer itself is cross-platform and only needs the CLI of the
   harness you bind to)
@@ -369,7 +384,7 @@ Config lives in `~/.config/mono/config.json` (see
 
 `mono doctor` verifies the whole setup in one pass and prints an
 actionable hint for anything broken: config JSON and values, the bridge and agents,
-the `vino-voice-bridge` plugin, the backend, the current site's reachability, the
+the `mono-bridge` plugin, the backend, the current site's reachability, the
 routed target agent (label, project, pinned/sticky/automatic), the viewer browser,
 the Hyprland shortcut, and whether the viewer window is open. Exit status is 0 unless something
 failed; warnings (viewer closed, no site yet, no agent routed)
@@ -393,7 +408,7 @@ QT_QPA_PLATFORM=offscreen python3 desktop/mono_desktop.py --smoke /tmp/mono-smok
   then use the retry button, retry from the recent-changes panel, or send
   the change again.
 - `The plugin did not answer`: `tern plugin list` then
-  `tern plugin reload vino-voice-bridge` (the shell must be running).
+  `tern plugin reload mono-bridge` (the shell must be running).
 - `The agent bridge isn't responding` in the HUD: the bridge is closed or not
   answering `tern agents --all-windows --json`; open it and the warning clears
   within ~8 s (`mono doctor` checks the bridge and the plugin too).
