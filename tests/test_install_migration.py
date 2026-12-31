@@ -21,7 +21,11 @@ class InstallMigrationTests(unittest.TestCase):
         self.home = Path(self.tmp.name)
         self.plugins = self.home / ".config" / "omarchy" / "plugins"
         self.plugins.mkdir(parents=True)
-        self.tern_plugins = self.home / ".config" / "tern" / "plugins"
+        # Pin Tern's config dir so the test is independent of the platform
+        # default (~/.config/tern on Linux, ~/Library/Application Support/Tern
+        # on macOS) and of any tern CLI on the runner.
+        self.tern_config = self.home / "tern-config"
+        self.tern_plugins = self.tern_config / "plugins"
         self.tern_plugins.mkdir(parents=True)
         self.shell_json = self.home / ".config" / "omarchy" / "shell.json"
 
@@ -30,7 +34,7 @@ class InstallMigrationTests(unittest.TestCase):
 
     def run_install(self, *args: str) -> subprocess.CompletedProcess:
         env = dict(os.environ, HOME=str(self.home), MONO_INSTALL_PLATFORM="Linux")
-        env.pop("TERN_CONFIG_DIR", None)
+        env["TERN_CONFIG_DIR"] = str(self.tern_config)
         env.pop("XDG_CONFIG_HOME", None)
         return subprocess.run(
             ["bash", str(ROOT / "install.sh"), *args],
